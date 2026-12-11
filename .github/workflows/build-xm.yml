@@ -52,9 +52,10 @@ jobs:
           test -d xm-overlay/app/src/main
           cp -a xm-overlay/. xm-project/aetherx/
           mkdir -p xm-project/aetherx/app/src/main/assets
-          curl -fL --retry 3 --retry-delay 2 "https://huggingface.co/litert-community/MediaPipe-GestureRecognizer/resolve/main/gesture_recognizer.task" -o xm-project/aetherx/app/src/main/assets/gesture_recognizer.task
-          echo "97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482  xm-project/aetherx/app/src/main/assets/gesture_recognizer.task" | sha256sum -c -
-          test -s xm-project/aetherx/app/src/main/assets/gesture_recognizer.task
+          curl -fL --retry 3 --retry-delay 2 "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task" -o xm-project/aetherx/app/src/main/assets/hand_landmarker.task
+          test -s xm-project/aetherx/app/src/main/assets/hand_landmarker.task
+          echo "HandLandmarker model downloaded:"
+          ls -lh xm-project/aetherx/app/src/main/assets/hand_landmarker.task
           grep -R "AccessibilityService" -n xm-project/aetherx/app/src/main/java
           grep -q "canPerformGestures" xm-project/aetherx/app/src/main/res/xml/accessibility_service_config.xml
 
