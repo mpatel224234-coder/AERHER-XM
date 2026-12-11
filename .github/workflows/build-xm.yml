@@ -30,7 +30,7 @@ jobs:
           gradle_file = Path("xm-project/aetherx/app/build.gradle")
           source = gradle_file.read_text()
           fixed, count = re.subn(
-              r"minSdkVersion\\s*=?\\s*23\\b",
+              r"minSdkVersion\s*=?\s*23\b",
               "minSdkVersion 24",
               source
           )
