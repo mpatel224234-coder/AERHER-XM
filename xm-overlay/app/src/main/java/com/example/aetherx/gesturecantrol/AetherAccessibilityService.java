@@ -26,12 +26,14 @@ public class AetherAccessibilityService extends AccessibilityService {
     private float handAnchorX,handAnchorY,cursorAnchorX,cursorAnchorY;
     private float previousPointY=Float.NaN,previousPalmX=Float.NaN,lastTargetX=Float.NaN,lastTargetY=Float.NaN;
     private boolean handVisible=false,pinchWasDown=false;
+    private float pinchStartX,pinchStartY;
+    private long pinchStartedAt=0;
     private long lastClickAt=0,lastScrollAt=0,lastSwipeAt=0,lastFrameAt=0;
 
     public static boolean isConnected(){return active!=null;}
-    public static void updateFromGesture(float nx,float ny,String gesture,boolean pinch,float palmX){
+    public static void updateFromGesture(float nx,float ny,String gesture,boolean pinch,boolean twoFingerScroll,float palmX,float palmY){
         AetherAccessibilityService s=active; long now=SystemClock.elapsedRealtime();
-        if(s!=null&&now-lastPostedAt>=16){lastPostedAt=now;s.main.post(()->s.update(nx,ny,gesture,pinch,palmX,now));}
+        if(s!=null&&now-lastPostedAt>=16){lastPostedAt=now;s.main.post(()->s.update(nx,ny,gesture,pinch,twoFingerScroll,palmX,palmY,now));}
     }
     public static void markHandLost(){AetherAccessibilityService s=active;if(s!=null)s.main.post(s::onHandLost);}
     @Override protected void onServiceConnected(){
@@ -45,41 +47,51 @@ public class AetherAccessibilityService extends AccessibilityService {
     private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+0.5f);}
     private boolean pref(String key,boolean fallback){return getSharedPreferences("cursor_settings",MODE_PRIVATE).getBoolean(key,fallback);}
     private int sensitivity(){return getSharedPreferences("cursor_settings",MODE_PRIVATE).getInt("sensitivity",100);}
-    private void update(float nx,float ny,String gesture,boolean pinch,float palmX,long now){
+    private void update(float nx,float ny,String gesture,boolean pinch,boolean twoFingerScroll,float palmX,float palmY,long now){
         if(!handVisible){
-            handAnchorX=nx;handAnchorY=ny;cursorAnchorX=Float.isNaN(cursorX)?width*.5f:cursorX;
-            cursorAnchorY=Float.isNaN(cursorY)?height*.5f:cursorY;lastTargetX=cursorAnchorX;lastTargetY=cursorAnchorY;
+            if(Float.isNaN(cursorX)){cursorX=width*.5f;cursorY=height*.5f;moveCursor();}
+            handAnchorX=nx;handAnchorY=ny;cursorAnchorX=cursorX;cursorAnchorY=cursorY;
             handVisible=true;pinchWasDown=false;previousPointY=Float.NaN;previousPalmX=Float.NaN;
         }
-        float sens=sensitivity()/100f;
-        float signX=pref("invert_x",true)?-1f:1f,signY=pref("invert_y",true)?-1f:1f;
-        float targetX=cursorAnchorX+(nx-handAnchorX)*width*1.05f*sens*signX;
-        float targetY=cursorAnchorY+(ny-handAnchorY)*height*1.05f*sens*signY;
-        targetX=clamp(targetX,dp(2),width-dp(3));targetY=clamp(targetY,dp(2),height-dp(3));
-        if(Float.isNaN(cursorX)){cursorX=targetX;cursorY=targetY;}
-        float dt=lastFrameAt==0?.033f:Math.max(.008f,Math.min(.080f,(now-lastFrameAt)/1000f));lastFrameAt=now;
-        float dx=targetX-cursorX,dy=targetY-cursorY,dist=(float)Math.hypot(dx,dy);
-        if(dist>dp(2)){
-            float alpha=dist>dp(70)?.34f:(dist>dp(18)?.24f:.15f);
-            float sx=dx*alpha,sy=dy*alpha,max=dp(82)*dt,step=(float)Math.hypot(sx,sy);
-            if(step>max&&step>0){sx*=max/step;sy*=max/step;}cursorX+=sx;cursorY+=sy;
+        if(pinch){
+            if(!pinchWasDown){
+                pinchWasDown=true;pinchStartedAt=now;pinchStartX=cursorX;pinchStartY=cursorY;
+                handAnchorX=nx;handAnchorY=ny;cursorAnchorX=cursorX;cursorAnchorY=cursorY;lastFrameAt=0;
+            }
+            float sens=sensitivity()/100f;
+            float signX=pref("invert_x",true)?-1f:1f,signY=pref("invert_y",true)?-1f:1f;
+            float targetX=cursorAnchorX+(nx-handAnchorX)*width*1.20f*sens*signX;
+            float targetY=cursorAnchorY+(ny-handAnchorY)*height*1.20f*sens*signY;
+            targetX=clamp(targetX,dp(2),width-dp(3));targetY=clamp(targetY,dp(2),height-dp(3));
+            float dt=lastFrameAt==0?.033f:Math.max(.008f,Math.min(.080f,(now-lastFrameAt)/1000f));lastFrameAt=now;
+            float dx=targetX-cursorX,dy=targetY-cursorY,dist=(float)Math.hypot(dx,dy);
+            if(dist>dp(1.5f)){
+                float alpha=dist>dp(70)?.42f:(dist>dp(18)?.30f:.20f);
+                float sx=dx*alpha,sy=dy*alpha,max=dp(110)*dt,step=(float)Math.hypot(sx,sy);
+                if(step>max&&step>0){sx*=max/step;sy*=max/step;}
+                cursorX+=sx;cursorY+=sy;moveCursor();
+            }
+        }else if(pinchWasDown){
+            long held=now-pinchStartedAt;
+            float moved=(float)Math.hypot(cursorX-pinchStartX,cursorY-pinchStartY);
+            if(pref("pinch_click",true)&&held<=320&&moved<=dp(22)&&now-lastClickAt>260){
+                tap(cursorX,cursorY);lastClickAt=now;
+            }
+            pinchWasDown=false;lastFrameAt=0;
         }
-        moveCursor();
-        // Movement never clicks. A click is possible only from an intentional thumb-index pinch.
-        boolean clickEnabled=pref("pinch_click",true);
-        if(!clickEnabled){pinchWasDown=false;}
-        else if(pinch&&!pinchWasDown){pinchWasDown=true;}
-        else if(!pinch&&pinchWasDown){pinchWasDown=false;if(now-lastClickAt>260){tap(cursorX,cursorY);lastClickAt=now;}}
-        if("Pointing_Up".equals(gesture)&&!pinch){
-            if(Float.isNaN(previousPointY))previousPointY=ny;
-            float d=ny-previousPointY;
-            if(Math.abs(d)>=.10f&&now-lastScrollAt>360){scroll(d<0);lastScrollAt=now;previousPointY=ny;}
-            else if(Math.abs(d)<.035f)previousPointY=previousPointY*.90f+ny*.10f;
+        if(twoFingerScroll&&!pinch){
+            if(Float.isNaN(previousPointY))previousPointY=palmY;
+            float delta=palmY-previousPointY;
+            if(Math.abs(delta)>=.012f&&now-lastScrollAt>135){
+                scroll(delta<0);lastScrollAt=now;previousPointY=palmY;
+            }
         }else previousPointY=Float.NaN;
-        if("Open_Palm".equals(gesture)&&!pinch){
+        if("Open_Palm".equals(gesture)&&!pinch&&!twoFingerScroll){
             if(Float.isNaN(previousPalmX))previousPalmX=palmX;
             float d=palmX-previousPalmX;
-            if(Math.abs(d)>=.22f&&now-lastSwipeAt>650){horizontalSwipe(d<0);lastSwipeAt=now;previousPalmX=palmX;}
+            if(Math.abs(d)>=.22f&&now-lastSwipeAt>650){
+                horizontalSwipe(d<0);lastSwipeAt=now;previousPalmX=palmX;
+            }
         }else previousPalmX=Float.NaN;
     }
     private float clamp(float v,float min,float max){return Math.max(min,Math.min(max,v));}
