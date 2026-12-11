@@ -6,6 +6,7 @@ on:
     paths:
       - "AETHER_X_Prototype_01.zip"
       - ".github/workflows/build-xm.yml"
+      - "xm-overlay/**"
   workflow_dispatch:
 
 permissions:
