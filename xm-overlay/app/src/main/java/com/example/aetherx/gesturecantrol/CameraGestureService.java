@@ -123,6 +123,13 @@ public class CameraGestureService extends LifecycleService {
         boolean twoFingerScroll=indexUp&&middleUp&&ringFolded&&pinkyFolded;
         float pinchX=(indexTip.x()+thumbTip.x())*.5f;
         float pinchY=(indexTip.y()+thumbTip.y())*.5f;
+        // Dedicated middle-finger + thumb pinch controls horizontal page turning.
+        var middleThumbDx=middleTip.x()-thumbTip.x(),middleThumbDy=middleTip.y()-thumbTip.y();
+        float middleThumbDistance=(float)Math.sqrt(middleThumbDx*middleThumbDx+middleThumbDy*middleThumbDy);
+        boolean pageSwipePinch=middleThumbDistance<=0.035f;
+        float pageSwipeX=(middleTip.x()+thumbTip.x())*.5f;
+        float pageSwipeY=(middleTip.y()+thumbTip.y())*.5f;
+        AetherAccessibilityService.updateAirPageSwipe(pageSwipeX,pageSwipeY,pageSwipePinch);
         AetherAccessibilityService.updateFromGesture(pinchX,pinchY,"HAND",pinchActive,twoFingerScroll,palmX,palmY);
     }
     @Override public int onStartCommand(Intent intent,int flags,int startId){super.onStartCommand(intent,flags,startId);return START_STICKY;}

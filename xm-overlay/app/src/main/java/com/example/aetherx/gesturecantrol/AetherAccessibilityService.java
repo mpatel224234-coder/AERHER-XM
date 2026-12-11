@@ -35,6 +35,28 @@ public class AetherAccessibilityService extends AccessibilityService {
         AetherAccessibilityService s=active; long now=SystemClock.elapsedRealtime();
         if(s!=null&&now-lastPostedAt>=16){lastPostedAt=now;s.main.post(()->s.update(nx,ny,gesture,pinch,twoFingerScroll,palmX,palmY,now));}
     }
+    private boolean airSwipePinching=false;
+    private float airSwipeAnchorX=Float.NaN,airSwipeAnchorY=Float.NaN;
+    private long lastAirPageSwipeAt=0;
+    public static void updateAirPageSwipe(float nx,float ny,boolean pinching){
+        AetherAccessibilityService s=active;
+        if(s!=null){long now=SystemClock.elapsedRealtime();s.main.post(()->s.handleAirPageSwipe(nx,ny,pinching,now));}
+    }
+    private void handleAirPageSwipe(float nx,float ny,boolean pinching,long now){
+        if(pinching){
+            if(!airSwipePinching){
+                airSwipePinching=true;airSwipeAnchorX=nx;airSwipeAnchorY=ny;
+            }
+        }else if(airSwipePinching){
+            float dx=nx-airSwipeAnchorX,dy=ny-airSwipeAnchorY;
+            airSwipePinching=false;
+            // Require a clear horizontal drag; ignore small movements and mostly vertical motion.
+            if(Math.abs(dx)>=0.12f&&Math.abs(dx)>Math.abs(dy)*1.25f&&now-lastAirPageSwipeAt>700){
+                horizontalSwipe(dx<0);lastAirPageSwipeAt=now;
+            }
+            airSwipeAnchorX=Float.NaN;airSwipeAnchorY=Float.NaN;
+        }
+    }
     public static void markHandLost(){AetherAccessibilityService s=active;if(s!=null)s.main.post(s::onHandLost);}
     @Override protected void onServiceConnected(){
         super.onServiceConnected();active=this;wm=(WindowManager)getSystemService(WINDOW_SERVICE);
@@ -104,7 +126,7 @@ public class AetherAccessibilityService extends AccessibilityService {
         int py=Math.max(0,Math.min(height-dp(42),(int)cursorY-dp(4)));
         if(params.x!=px||params.y!=py){params.x=px;params.y=py;try{wm.updateViewLayout(cursor,params);}catch(Exception ignored){}}
     }
-    private void onHandLost(){if(!handVisible)return;handVisible=false;pinchWasDown=false;previousPointY=Float.NaN;previousPalmX=Float.NaN;lastFrameAt=0;}
+    private void onHandLost(){if(!handVisible)return;handVisible=false;pinchWasDown=false;airSwipePinching=false;airSwipeAnchorX=Float.NaN;airSwipeAnchorY=Float.NaN;previousPointY=Float.NaN;previousPalmX=Float.NaN;lastFrameAt=0;}
     private void tap(float x,float y){Path p=new Path();p.moveTo(x,y);dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p,0,75)).build(),null,null);}
     private void scroll(boolean up){float cx=width*.50f,from=up?height*.72f:height*.30f,to=up?height*.30f:height*.72f;Path p=new Path();p.moveTo(cx,from);p.lineTo(cx,to);dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p,0,260)).build(),null,null);}
     private void horizontalSwipe(boolean left){float from=left?width*.78f:width*.22f,to=left?width*.22f:width*.78f,cy=height*.52f;Path p=new Path();p.moveTo(from,cy);p.lineTo(to,cy);dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p,0,240)).build(),null,null);}
