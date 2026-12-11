@@ -45,6 +45,18 @@ jobs:
               print("No minSdk 23 declaration found; leaving project unchanged and continuing to Gradle build.")
           PY
 
+      - name: Apply XM phone-control implementation
+        run: |
+          set -euxo pipefail
+          test -d xm-overlay/app/src/main
+          cp -a xm-overlay/. xm-project/aetherx/
+          mkdir -p xm-project/aetherx/app/src/main/assets
+          curl -fL --retry 3 --retry-delay 2 "https://huggingface.co/litert-community/MediaPipe-GestureRecognizer/resolve/main/gesture_recognizer.task" -o xm-project/aetherx/app/src/main/assets/gesture_recognizer.task
+          echo "97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482  xm-project/aetherx/app/src/main/assets/gesture_recognizer.task" | sha256sum -c -
+          test -s xm-project/aetherx/app/src/main/assets/gesture_recognizer.task
+          grep -R "AccessibilityService" -n xm-project/aetherx/app/src/main/java
+          grep -q "canPerformGestures" xm-project/aetherx/app/src/main/res/xml/accessibility_service_config.xml
+
       - name: Upload expanded source for implementation audit
         uses: actions/upload-artifact@v4
         with:
