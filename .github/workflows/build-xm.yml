@@ -34,12 +34,12 @@ jobs:
           import re
           gradle_file = Path("xm-project/aetherx/app/build.gradle")
           source = gradle_file.read_text()
-          pattern = r"(?m)^(\\s*minSdk(?:Version)?\\s*(?:=\\s*)?)23\\b"
-          fixed, count = re.subn(pattern, r"\\g<1>24", source)
+          pattern = r"(?m)^(\s*minSdk(?:Version)?\s*(?:=\s*)?)23\b"
+          fixed, count = re.subn(pattern, r"\g<1>24", source)
           if count:
               gradle_file.write_text(fixed)
               print(f"Updated minSdk declaration from 23 to 24 ({count} match(es)).")
-          elif re.search(r"(?m)^\\s*minSdk(?:Version)?\\s*(?:=\\s*)?24\\b", source):
+          elif re.search(r"(?m)^\s*minSdk(?:Version)?\s*(?:=\s*)?24\b", source):
               print("minSdk is already 24.")
           else:
               print("No minSdk 23 declaration found; leaving project unchanged and continuing to Gradle build.")
@@ -58,9 +58,21 @@ jobs:
 
       - name: Build debug APK
         working-directory: xm-project/aetherx
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle assembleDebug --no-daemon --stacktrace --info 2>&1 | tee build.log
+
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aerher-xm-build-diagnostics
+          path: xm-project/aetherx/build.log
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: aerher-xm-debug-apk
