@@ -124,7 +124,8 @@ public class CameraGestureService extends LifecycleService {
         float pinchX=(indexTip.x()+thumbTip.x())*.5f;
         float pinchY=(indexTip.y()+thumbTip.y())*.5f;
         // Dedicated middle-finger + thumb pinch controls horizontal page turning.
-        var middleThumbDx=middleTip.x()-thumbTip.x(),middleThumbDy=middleTip.y()-thumbTip.y();
+        float middleThumbDx=middleTip.x()-thumbTip.x();
+        float middleThumbDy=middleTip.y()-thumbTip.y();
         float middleThumbDistance=(float)Math.sqrt(middleThumbDx*middleThumbDx+middleThumbDy*middleThumbDy);
         boolean pageSwipePinch=middleThumbDistance<=0.035f;
         float pageSwipeX=(middleTip.x()+thumbTip.x())*.5f;
