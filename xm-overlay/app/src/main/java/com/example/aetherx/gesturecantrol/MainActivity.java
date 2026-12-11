@@ -64,7 +64,7 @@ public class MainActivity extends AppCompatActivity {
     private void updateSensitivityLabel(){sensitivityValue.setText((sensitivity.getProgress()+30)+"%");}
     private void startTracking(){
         ContextCompat.startForegroundService(this,new Intent(this,CameraGestureService.class));
-        detailText.setText("2D front-camera palm tracking is starting. Move your palm to control the cursor.");
+        detailText.setText("Pinch index + thumb and move your hand to control the cursor. Raise index + middle fingers (fold ring + pinky) and move vertically to scroll.");
         refreshStatus();
     }
     private void stopTracking(){
@@ -73,7 +73,7 @@ public class MainActivity extends AppCompatActivity {
     }
     private void refreshStatus(){
         boolean active=CameraGestureService.running;
-        cameraStatus.setText(active?"CAMERA · 2D TRACKING ACTIVE":"CAMERA · STOPPED");
+        cameraStatus.setText(active?"CAMERA · PINCH CURSOR ACTIVE":"CAMERA · STOPPED");
         trackingButton.setText(active?"STOP AIR CURSOR":"START AIR CURSOR");
         accessibilityStatus.setText(AetherAccessibilityService.isConnected()?"ACCESSIBILITY · CONNECTED":"ACCESSIBILITY · NOT ENABLED");
     }
