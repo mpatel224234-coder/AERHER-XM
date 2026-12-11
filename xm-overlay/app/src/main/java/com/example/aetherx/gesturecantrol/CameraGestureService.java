@@ -124,7 +124,6 @@ public class CameraGestureService extends LifecycleService {
         float palmX=(wrist.x()+indexMcp.x()+middleMcp.x()+ringMcp.x()+pinkyMcp.x())/5f;
         float palmY=(wrist.y()+indexMcp.y()+middleMcp.y()+ringMcp.y()+pinkyMcp.y())/5f;
         // Scroll mode: middle finger alone is extended; index, ring, pinky and thumb stay folded.
-        boolean indexFolded=hand.get(8).y()>hand.get(6).y();
         float thumbToIndexMcp=(float)Math.hypot(thumbTip.x()-indexMcp.x(),thumbTip.y()-indexMcp.y());
         boolean thumbFolded=thumbToIndexMcp<0.18f;
         boolean middleOnlyScroll=middleUp&&indexFolded&&ringFolded&&pinkyFolded&&thumbFolded;
