@@ -62,7 +62,7 @@ public class AetherAccessibilityService extends AccessibilityService {
     private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+0.5f);}
 
     private void update(float nx,float ny,String gesture,boolean pinch,float palmX,long now){
-        nx=1-nx; // convert mirrored front-camera coordinate to screen direction
+        // CameraX analysis frames are not preview-mirrored: keep natural X direction.
         if(!handVisible){
             // Reacquire at the existing pointer location; do not jump to the screen centre.
             handAnchorX=nx;handAnchorY=ny;
@@ -72,8 +72,8 @@ public class AetherAccessibilityService extends AccessibilityService {
             handVisible=true;pinchWasDown=false;
             previousPointY=Float.NaN;previousPalmX=Float.NaN;
         }
-        float targetX=cursorAnchorX+(nx-handAnchorX)*width*1.35f;
-        float targetY=cursorAnchorY+(ny-handAnchorY)*height*1.35f;
+        float targetX=cursorAnchorX+(nx-handAnchorX)*width*1.05f;
+        float targetY=cursorAnchorY+(ny-handAnchorY)*height*1.05f;
         targetX=clamp(targetX,dp(2),width-dp(3));
         targetY=clamp(targetY,dp(2),height-dp(3));
         if(Float.isNaN(cursorX)){cursorX=targetX;cursorY=targetY;}
@@ -83,9 +83,9 @@ public class AetherAccessibilityService extends AccessibilityService {
         float distance=(float)Math.hypot(dx,dy);
         // Dead zone + adaptive low-pass + maximum pointer speed to suppress jitter and runaway jumps.
         if(distance>dp(2.0f)){
-            float alpha=distance>dp(70)?0.48f:(distance>dp(18)?0.32f:0.20f);
+            float alpha=distance>dp(70)?0.34f:(distance>dp(18)?0.24f:0.15f);
             float stepX=dx*alpha,stepY=dy*alpha;
-            float maxStep=dp(115)*dt;
+            float maxStep=dp(82)*dt;
             float step=(float)Math.hypot(stepX,stepY);
             if(step>maxStep && step>0){stepX*=maxStep/step;stepY*=maxStep/step;}
             cursorX+=stepX;cursorY+=stepY;

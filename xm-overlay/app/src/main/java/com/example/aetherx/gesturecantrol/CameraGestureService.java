@@ -93,7 +93,11 @@ public class CameraGestureService extends LifecycleService {
         String gesture="HAND";
         if(!result.gestures().isEmpty()&&!result.gestures().get(0).isEmpty())
             gesture=result.gestures().get(0).get(0).categoryName();
-        AetherAccessibilityService.updateFromGesture(indexTip.x(),indexTip.y(),gesture,pinch,wrist.x());
+        var indexMcp=hand.get(5);var middleMcp=hand.get(9);
+        var ringMcp=hand.get(13);var pinkyMcp=hand.get(17);
+        float palmX=(wrist.x()+indexMcp.x()+middleMcp.x()+ringMcp.x()+pinkyMcp.x())/5f;
+        float palmY=(wrist.y()+indexMcp.y()+middleMcp.y()+ringMcp.y()+pinkyMcp.y())/5f;
+        AetherAccessibilityService.updateFromGesture(palmX,palmY,gesture,pinch,wrist.x());
     }
     @Override public int onStartCommand(Intent intent,int flags,int startId){super.onStartCommand(intent,flags,startId);return START_STICKY;}
     @Override public void onDestroy(){
