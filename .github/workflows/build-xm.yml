@@ -18,26 +18,31 @@ jobs:
       - name: Checkout XM repository
         uses: actions/checkout@v4
 
-      - name: Extract Android project
+      - name: Extract and inspect Android project
         run: |
+          set -euxo pipefail
           mkdir -p xm-project
           unzip -q AETHER_X_Prototype_01.zip -d xm-project
           test -f xm-project/aetherx/settings.gradle
           test -f xm-project/aetherx/app/build.gradle
+          echo "----- app/build.gradle -----"
+          cat xm-project/aetherx/app/build.gradle
+          echo "----- settings.gradle -----"
+          cat xm-project/aetherx/settings.gradle
           python3 - <<'PY'
           from pathlib import Path
           import re
           gradle_file = Path("xm-project/aetherx/app/build.gradle")
           source = gradle_file.read_text()
-          fixed, count = re.subn(
-              r"minSdkVersion\s*=?\s*23\b",
-              "minSdkVersion 24",
-              source
-          )
-          if count == 0:
-              raise SystemExit("Could not locate minSdk 23 in app/build.gradle; stopping rather than changing an unknown setting.")
-          gradle_file.write_text(fixed)
-          print(f"Raised minSdk 23 to 24 in {count} location(s) to meet MediaPipe's minimum.")
+          pattern = r"(?m)^(\\s*minSdk(?:Version)?\\s*(?:=\\s*)?)23\\b"
+          fixed, count = re.subn(pattern, r"\\g<1>24", source)
+          if count:
+              gradle_file.write_text(fixed)
+              print(f"Updated minSdk declaration from 23 to 24 ({count} match(es)).")
+          elif re.search(r"(?m)^\\s*minSdk(?:Version)?\\s*(?:=\\s*)?24\\b", source):
+              print("minSdk is already 24.")
+          else:
+              print("No minSdk 23 declaration found; leaving project unchanged and continuing to Gradle build.")
           PY
 
       - name: Set up Java 17
