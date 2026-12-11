@@ -59,16 +59,20 @@ public class AetherAccessibilityService extends AccessibilityService {
                 handAnchorX=nx;handAnchorY=ny;cursorAnchorX=cursorX;cursorAnchorY=cursorY;lastFrameAt=0;
             }
             float sens=sensitivity()/100f;
-            float signX=pref("invert_x",true)?-1f:1f,signY=pref("invert_y",true)?-1f:1f;
-            float targetX=cursorAnchorX+(nx-handAnchorX)*width*1.20f*sens*signX;
+            float signX=pref("invert_x",true)?-1f:1f,signY=pref("invert_y",false)?-1f:1f;
+            // Front-camera horizontal travel is limited, so apply extra gain on X only.
+            float targetX=cursorAnchorX+(nx-handAnchorX)*width*2.20f*sens*signX;
+            // Natural vertical mapping: move hand up -> cursor up; hand down -> cursor down.
             float targetY=cursorAnchorY+(ny-handAnchorY)*height*1.20f*sens*signY;
             targetX=clamp(targetX,dp(2),width-dp(3));targetY=clamp(targetY,dp(2),height-dp(3));
             float dt=lastFrameAt==0?.033f:Math.max(.008f,Math.min(.080f,(now-lastFrameAt)/1000f));lastFrameAt=now;
             float dx=targetX-cursorX,dy=targetY-cursorY,dist=(float)Math.hypot(dx,dy);
             if(dist>dp(1.5f)){
-                float alpha=dist>dp(70)?.42f:(dist>dp(18)?.30f:.20f);
-                float sx=dx*alpha,sy=dy*alpha,max=dp(110)*dt,step=(float)Math.hypot(sx,sy);
-                if(step>max&&step>0){sx*=max/step;sy*=max/step;}
+                float alphaX=dist>dp(70)?.48f:(dist>dp(18)?.36f:.28f);
+                float alphaY=dist>dp(70)?.42f:(dist>dp(18)?.30f:.20f);
+                float sx=dx*alphaX,sy=dy*alphaY;
+                float maxX=dp(260)*dt,maxY=dp(180)*dt;
+                sx=clamp(sx,-maxX,maxX);sy=clamp(sy,-maxY,maxY);
                 cursorX+=sx;cursorY+=sy;moveCursor();
             }
         }else if(pinchWasDown){
