@@ -31,9 +31,9 @@ public class AetherAccessibilityService extends AccessibilityService {
     private long lastClickAt=0,lastScrollAt=0,lastSwipeAt=0,lastFrameAt=0;
 
     public static boolean isConnected(){return active!=null;}
-    public static void updateFromGesture(float nx,float ny,String gesture,boolean pinch,boolean twoFingerScroll,float palmX,float palmY){
+    public static void updateFromGesture(float nx,float ny,String gesture,boolean pinch,boolean middleOnlyScroll,float palmX,float palmY){
         AetherAccessibilityService s=active; long now=SystemClock.elapsedRealtime();
-        if(s!=null&&now-lastPostedAt>=16){lastPostedAt=now;s.main.post(()->s.update(nx,ny,gesture,pinch,twoFingerScroll,palmX,palmY,now));}
+        if(s!=null&&now-lastPostedAt>=16){lastPostedAt=now;s.main.post(()->s.update(nx,ny,gesture,pinch,middleOnlyScroll,palmX,palmY,now));}
     }
     private boolean airSwipePinching=false;
     private float airSwipeAnchorX=Float.NaN,airSwipeAnchorY=Float.NaN;
@@ -69,7 +69,7 @@ public class AetherAccessibilityService extends AccessibilityService {
     private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+0.5f);}
     private boolean pref(String key,boolean fallback){return getSharedPreferences("cursor_settings",MODE_PRIVATE).getBoolean(key,fallback);}
     private int sensitivity(){return getSharedPreferences("cursor_settings",MODE_PRIVATE).getInt("sensitivity",100);}
-    private void update(float nx,float ny,String gesture,boolean pinch,boolean twoFingerScroll,float palmX,float palmY,long now){
+    private void update(float nx,float ny,String gesture,boolean pinch,boolean middleOnlyScroll,float palmX,float palmY,long now){
         if(!handVisible){
             if(Float.isNaN(cursorX)){cursorX=width*.5f;cursorY=height*.5f;moveCursor();}
             handAnchorX=nx;handAnchorY=ny;cursorAnchorX=cursorX;cursorAnchorY=cursorY;
@@ -105,14 +105,14 @@ public class AetherAccessibilityService extends AccessibilityService {
             }
             pinchWasDown=false;lastFrameAt=0;
         }
-        if(twoFingerScroll&&!pinch){
+        if(middleOnlyScroll&&!pinch){
             if(Float.isNaN(previousPointY))previousPointY=palmY;
             float delta=palmY-previousPointY;
             if(Math.abs(delta)>=.012f&&now-lastScrollAt>135){
                 scroll(delta<0);lastScrollAt=now;previousPointY=palmY;
             }
         }else previousPointY=Float.NaN;
-        if("Open_Palm".equals(gesture)&&!pinch&&!twoFingerScroll){
+        if("Open_Palm".equals(gesture)&&!pinch&&!middleOnlyScroll){
             if(Float.isNaN(previousPalmX))previousPalmX=palmX;
             float d=palmX-previousPalmX;
             if(Math.abs(d)>=.22f&&now-lastSwipeAt>650){
