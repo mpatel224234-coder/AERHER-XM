@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
+import android.graphics.Matrix;
 import android.os.Build;
 import android.os.SystemClock;
 import android.util.Log;
@@ -23,8 +24,8 @@ import com.google.mediapipe.framework.image.BitmapImageBuilder;
 import com.google.mediapipe.framework.image.MPImage;
 import com.google.mediapipe.tasks.core.BaseOptions;
 import com.google.mediapipe.tasks.vision.core.RunningMode;
-import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizer;
-import com.google.mediapipe.tasks.vision.gesturerecognizer.GestureRecognizerResult;
+import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker;
+import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -33,9 +34,10 @@ public class CameraGestureService extends LifecycleService {
     private static final int NOTIFICATION_ID=42;
     public static volatile boolean running=false;
     private ExecutorService cameraExecutor;
-    private GestureRecognizer recognizer;
+    private HandLandmarker landmarker;
     private ProcessCameraProvider provider;
     private boolean pinchActive=false;
+    private long lastFrameTimestamp=0;
 
     @Override public void onCreate(){
         super.onCreate();createChannel();Notification n=buildNotification();
@@ -43,19 +45,20 @@ public class CameraGestureService extends LifecycleService {
         else startForeground(NOTIFICATION_ID,n);
         cameraExecutor=Executors.newSingleThreadExecutor();
         try{
-            BaseOptions base=BaseOptions.builder().setModelAssetPath("gesture_recognizer.task").build();
-            GestureRecognizer.GestureRecognizerOptions options=GestureRecognizer.GestureRecognizerOptions.builder()
+            BaseOptions base=BaseOptions.builder().setModelAssetPath("hand_landmarker.task").build();
+            HandLandmarker.HandLandmarkerOptions options=HandLandmarker.HandLandmarkerOptions.builder()
                 .setBaseOptions(base).setRunningMode(RunningMode.LIVE_STREAM).setNumHands(1)
-                .setMinHandDetectionConfidence(0.60f).setMinHandPresenceConfidence(0.60f)
+                .setMinHandDetectionConfidence(0.65f).setMinHandPresenceConfidence(0.65f)
                 .setMinTrackingConfidence(0.60f).setResultListener(this::onResult)
-                .setErrorListener(e->Log.e(TAG,"MediaPipe: "+e.getMessage())).build();
-            recognizer=GestureRecognizer.createFromOptions(this,options);startCameraAnalysis();
-        }catch(Exception e){Log.e(TAG,"Could not start gesture engine",e);stopSelf();}
+                .setErrorListener(e->Log.e(TAG,"HandLandmarker: "+e.getMessage())).build();
+            landmarker=HandLandmarker.createFromOptions(this,options);
+            startCameraAnalysis();
+        }catch(Exception e){Log.e(TAG,"Could not start hand landmark engine",e);stopSelf();}
     }
     private void createChannel(){
         if(Build.VERSION.SDK_INT>=26){
             NotificationChannel c=new NotificationChannel(CHANNEL,"AERHER-XM Air Cursor",NotificationManager.IMPORTANCE_LOW);
-            c.setDescription("Visible notification while the front camera tracks hand gestures.");
+            c.setDescription("Visible notification while the front camera tracks hand landmarks.");
             NotificationManager nm=getSystemService(NotificationManager.class);if(nm!=null)nm.createNotificationChannel(c);
         }
     }
@@ -63,8 +66,16 @@ public class CameraGestureService extends LifecycleService {
         Intent open=new Intent(this,MainActivity.class);
         PendingIntent pi=PendingIntent.getActivity(this,0,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         return new NotificationCompat.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_menu_camera)
-            .setContentTitle("AERHER-XM Air Cursor is active").setContentText("Front camera is tracking hand gestures.")
+            .setContentTitle("AERHER-XM Air Cursor is active").setContentText("Front camera is tracking 21 hand landmarks.")
             .setContentIntent(pi).setOngoing(true).setCategory(NotificationCompat.CATEGORY_SERVICE).build();
+    }
+    private Bitmap rotateToUpright(Bitmap source,int rotationDegrees){
+        int rotation=((rotationDegrees%360)+360)%360;
+        if(rotation==0)return source;
+        Matrix matrix=new Matrix();matrix.postRotate(rotation);
+        Bitmap rotated=Bitmap.createBitmap(source,0,0,source.getWidth(),source.getHeight(),matrix,true);
+        if(rotated!=source)source.recycle();
+        return rotated;
     }
     private void startCameraAnalysis(){
         if(ContextCompat.checkSelfPermission(this,Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){stopSelf();return;}
@@ -72,16 +83,25 @@ public class CameraGestureService extends LifecycleService {
         future.addListener(()->{
             try{
                 provider=future.get();
-                ImageAnalysis analysis=new ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build();
+                ImageAnalysis analysis=new ImageAnalysis.Builder()
+                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build();
                 analysis.setAnalyzer(cameraExecutor,proxy->{
-                    try{if(recognizer!=null){Bitmap bitmap=proxy.toBitmap();MPImage image=new BitmapImageBuilder(bitmap).build();recognizer.recognizeAsync(image,SystemClock.uptimeMillis());}}
-                    catch(Exception e){Log.e(TAG,"Frame analysis failed",e);}finally{proxy.close();}
+                    try{
+                        if(landmarker!=null){
+                            Bitmap bitmap=rotateToUpright(proxy.toBitmap(),proxy.getImageInfo().getRotationDegrees());
+                            MPImage image=new BitmapImageBuilder(bitmap).build();
+                            long timestamp=Math.max(SystemClock.uptimeMillis(),lastFrameTimestamp+1);
+                            lastFrameTimestamp=timestamp;
+                            landmarker.detectAsync(image,timestamp);
+                        }
+                    }catch(Exception e){Log.e(TAG,"Frame analysis failed",e);}
+                    finally{proxy.close();}
                 });
                 provider.unbindAll();provider.bindToLifecycle(this,CameraSelector.DEFAULT_FRONT_CAMERA,analysis);running=true;
             }catch(Exception e){Log.e(TAG,"Camera binding failed",e);stopSelf();}
         },ContextCompat.getMainExecutor(this));
     }
-    private void onResult(GestureRecognizerResult result,MPImage input){
+    private void onResult(HandLandmarkerResult result,MPImage input){
         if(result==null||result.landmarks().isEmpty()||result.landmarks().get(0).size()<21){
             pinchActive=false;AetherAccessibilityService.markHandLost();return;
         }
@@ -91,9 +111,6 @@ public class CameraGestureService extends LifecycleService {
         float pinchDistance=(float)Math.sqrt(dx*dx+dy*dy);
         if(!pinchActive&&pinchDistance<=0.030f)pinchActive=true;
         else if(pinchActive&&pinchDistance>=0.052f)pinchActive=false;
-        String gesture="HAND";
-        if(!result.gestures().isEmpty()&&!result.gestures().get(0).isEmpty())
-            gesture=result.gestures().get(0).get(0).categoryName();
         var indexMcp=hand.get(5);var middleMcp=hand.get(9);
         var ringMcp=hand.get(13);var pinkyMcp=hand.get(17);
         float palmX=(wrist.x()+indexMcp.x()+middleMcp.x()+ringMcp.x()+pinkyMcp.x())/5f;
@@ -106,11 +123,11 @@ public class CameraGestureService extends LifecycleService {
         boolean twoFingerScroll=indexUp&&middleUp&&ringFolded&&pinkyFolded;
         float pinchX=(indexTip.x()+thumbTip.x())*.5f;
         float pinchY=(indexTip.y()+thumbTip.y())*.5f;
-        AetherAccessibilityService.updateFromGesture(pinchX,pinchY,gesture,pinchActive,twoFingerScroll,palmX,palmY);
+        AetherAccessibilityService.updateFromGesture(pinchX,pinchY,"HAND",pinchActive,twoFingerScroll,palmX,palmY);
     }
     @Override public int onStartCommand(Intent intent,int flags,int startId){super.onStartCommand(intent,flags,startId);return START_STICKY;}
     @Override public void onDestroy(){
         running=false;if(provider!=null)provider.unbindAll();
-        if(recognizer!=null)recognizer.close();if(cameraExecutor!=null)cameraExecutor.shutdown();super.onDestroy();
+        if(landmarker!=null)landmarker.close();if(cameraExecutor!=null)cameraExecutor.shutdown();super.onDestroy();
     }
 }
