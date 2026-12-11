@@ -50,12 +50,22 @@ public class AetherAccessibilityService extends AccessibilityService {
         }else if(airSwipePinching){
             float dx=nx-airSwipeAnchorX,dy=ny-airSwipeAnchorY;
             airSwipePinching=false;
-            // Require a clear horizontal drag; ignore small movements and mostly vertical motion.
-            if(Math.abs(dx)>=0.12f&&Math.abs(dx)>Math.abs(dy)*1.25f&&now-lastAirPageSwipeAt>700){
-                horizontalSwipe(dx<0);lastAirPageSwipeAt=now;
+            // Treat middle+thumb as a held touchscreen contact; release after a directional drag.
+            if((float)Math.hypot(dx,dy)>=0.035f&&now-lastAirPageSwipeAt>180){
+                swipeBetween(airSwipeAnchorX,airSwipeAnchorY,nx,ny);
+                lastAirPageSwipeAt=now;
             }
             airSwipeAnchorX=Float.NaN;airSwipeAnchorY=Float.NaN;
         }
+    }
+    private void swipeBetween(float startX,float startY,float endX,float endY){
+        float sx=clamp(startX*width,dp(4),width-dp(4));
+        float sy=clamp(startY*height,dp(4),height-dp(4));
+        float ex=clamp(endX*width,dp(4),width-dp(4));
+        float ey=clamp(endY*height,dp(4),height-dp(4));
+        Path p=new Path();p.moveTo(sx,sy);p.lineTo(ex,ey);
+        dispatchGesture(new GestureDescription.Builder()
+            .addStroke(new GestureDescription.StrokeDescription(p,0,260)).build(),null,null);
     }
     public static void markHandLost(){AetherAccessibilityService s=active;if(s!=null)s.main.post(s::onHandLost);}
     @Override protected void onServiceConnected(){
