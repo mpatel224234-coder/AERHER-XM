@@ -120,7 +120,11 @@ public class CameraGestureService extends LifecycleService {
         boolean middleUp=middleTip.y()<hand.get(10).y()&&hand.get(10).y()<middleMcp.y();
         boolean ringFolded=hand.get(16).y()>hand.get(14).y();
         boolean pinkyFolded=hand.get(20).y()>hand.get(18).y();
-        boolean twoFingerScroll=indexUp&&middleUp&&ringFolded&&pinkyFolded;
+        // Scroll mode: middle finger alone is extended; index, ring, pinky and thumb stay folded.
+        float thumbToIndexMcp=(float)Math.hypot(thumbTip.x()-indexMcp.x(),thumbTip.y()-indexMcp.y());
+        boolean indexFolded=hand.get(8).y()>hand.get(6).y();
+        boolean thumbFolded=thumbToIndexMcp<0.18f;
+        boolean middleOnlyScroll=middleUp&&indexFolded&&ringFolded&&pinkyFolded&&thumbFolded;
         float pinchX=(indexTip.x()+thumbTip.x())*.5f;
         float pinchY=(indexTip.y()+thumbTip.y())*.5f;
         // Dedicated middle-finger + thumb pinch controls horizontal page turning.
@@ -131,7 +135,7 @@ public class CameraGestureService extends LifecycleService {
         float pageSwipeX=(middleTip.x()+thumbTip.x())*.5f;
         float pageSwipeY=(middleTip.y()+thumbTip.y())*.5f;
         AetherAccessibilityService.updateAirPageSwipe(pageSwipeX,pageSwipeY,pageSwipePinch);
-        AetherAccessibilityService.updateFromGesture(pinchX,pinchY,"HAND",pinchActive,twoFingerScroll,palmX,palmY);
+        AetherAccessibilityService.updateFromGesture(pinchX,pinchY,"HAND",pinchActive,middleOnlyScroll,palmX,middleTip.y());
     }
     @Override public int onStartCommand(Intent intent,int flags,int startId){super.onStartCommand(intent,flags,startId);return START_STICKY;}
     @Override public void onDestroy(){
