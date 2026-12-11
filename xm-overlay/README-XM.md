@@ -1,7 +1,7 @@
-# AERHER-XM v0.5 interaction tuning
-- Cursor freezes when hand tracking is lost and reacquires from the last cursor position using a relative hand anchor.
-- PC-style arrow cursor.
-- Adaptive smoothing, dead zone and capped pointer speed.
-- Thumb-index pinch is a press state; one click fires on release. Losing the hand cancels a pending press.
-- Only index and thumb are used for clicking.
-- Pointing_Up motion scrolls; open palm horizontal motion swipes.
+# AERHER-XM cursor controls update
+- Front-camera input is treated as a flat 2D landmark plane; no 3D hand rendering is used.
+- Default X and Y cursor directions are inverted; each axis can be changed independently in app settings.
+- Sensitivity is adjustable in-app and saved with SharedPreferences.
+- Cursor movement alone never clicks. Only an intentional thumb-index pinch release can click; pinch-to-click can be disabled.
+- Glass-style translucent panels are used for the main screen and cursor settings.
+- Accessibility permission is powerful: it allows the app to inject screen gestures when the user intentionally enables it.
