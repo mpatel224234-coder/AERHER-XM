@@ -35,6 +35,7 @@ public class CameraGestureService extends LifecycleService {
     private ExecutorService cameraExecutor;
     private GestureRecognizer recognizer;
     private ProcessCameraProvider provider;
+    private boolean pinchActive=false;
 
     @Override public void onCreate(){
         super.onCreate();createChannel();Notification n=buildNotification();
@@ -82,14 +83,14 @@ public class CameraGestureService extends LifecycleService {
     }
     private void onResult(GestureRecognizerResult result,MPImage input){
         if(result==null||result.landmarks().isEmpty()||result.landmarks().get(0).size()<21){
-            AetherAccessibilityService.markHandLost();return;
+            pinchActive=false;AetherAccessibilityService.markHandLost();return;
         }
         var hand=result.landmarks().get(0);
         var indexTip=hand.get(8);var thumbTip=hand.get(4);var wrist=hand.get(0);
         float dx=indexTip.x()-thumbTip.x(),dy=indexTip.y()-thumbTip.y();
         float pinchDistance=(float)Math.sqrt(dx*dx+dy*dy);
-        // Pinch hysteresis: enter below 0.030, release above 0.052.
-        boolean pinch=pinchDistance<0.030f;
+        if(!pinchActive&&pinchDistance<=0.030f)pinchActive=true;
+        else if(pinchActive&&pinchDistance>=0.052f)pinchActive=false;
         String gesture="HAND";
         if(!result.gestures().isEmpty()&&!result.gestures().get(0).isEmpty())
             gesture=result.gestures().get(0).get(0).categoryName();
@@ -97,7 +98,15 @@ public class CameraGestureService extends LifecycleService {
         var ringMcp=hand.get(13);var pinkyMcp=hand.get(17);
         float palmX=(wrist.x()+indexMcp.x()+middleMcp.x()+ringMcp.x()+pinkyMcp.x())/5f;
         float palmY=(wrist.y()+indexMcp.y()+middleMcp.y()+ringMcp.y()+pinkyMcp.y())/5f;
-        AetherAccessibilityService.updateFromGesture(palmX,palmY,gesture,pinch,wrist.x());
+        boolean indexUp=indexTip.y()<hand.get(6).y()&&hand.get(6).y()<indexMcp.y();
+        var middleTip=hand.get(12);
+        boolean middleUp=middleTip.y()<hand.get(10).y()&&hand.get(10).y()<middleMcp.y();
+        boolean ringFolded=hand.get(16).y()>hand.get(14).y();
+        boolean pinkyFolded=hand.get(20).y()>hand.get(18).y();
+        boolean twoFingerScroll=indexUp&&middleUp&&ringFolded&&pinkyFolded;
+        float pinchX=(indexTip.x()+thumbTip.x())*.5f;
+        float pinchY=(indexTip.y()+thumbTip.y())*.5f;
+        AetherAccessibilityService.updateFromGesture(pinchX,pinchY,gesture,pinchActive,twoFingerScroll,palmX,palmY);
     }
     @Override public int onStartCommand(Intent intent,int flags,int startId){super.onStartCommand(intent,flags,startId);return START_STICKY;}
     @Override public void onDestroy(){
