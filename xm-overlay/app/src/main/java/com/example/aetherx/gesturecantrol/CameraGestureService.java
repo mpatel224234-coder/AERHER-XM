@@ -36,64 +36,49 @@ public class CameraGestureService extends LifecycleService {
     private ExecutorService cameraExecutor;
     private GestureRecognizer recognizer;
     private ProcessCameraProvider provider;
-    private long lastFpsAt;
-    private int frames;
 
     @Override public void onCreate(){
-        super.onCreate();
-        createChannel();
+        super.onCreate();createChannel();
         Notification n=buildNotification();
-        if(Build.VERSION.SDK_INT>=29)
-            startForeground(NOTIFICATION_ID,n,ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA);
+        if(Build.VERSION.SDK_INT>=29)startForeground(NOTIFICATION_ID,n,ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA);
         else startForeground(NOTIFICATION_ID,n);
         cameraExecutor=Executors.newSingleThreadExecutor();
         try{
             BaseOptions base=BaseOptions.builder().setModelAssetPath("gesture_recognizer.task").build();
             GestureRecognizer.GestureRecognizerOptions options=GestureRecognizer.GestureRecognizerOptions.builder()
                 .setBaseOptions(base).setRunningMode(RunningMode.LIVE_STREAM).setNumHands(1)
-                .setMinHandDetectionConfidence(0.55f).setMinHandPresenceConfidence(0.55f)
-                .setMinTrackingConfidence(0.55f).setResultListener(this::onResult)
+                .setMinHandDetectionConfidence(0.60f).setMinHandPresenceConfidence(0.60f)
+                .setMinTrackingConfidence(0.60f).setResultListener(this::onResult)
                 .setErrorListener(e->Log.e(TAG,"MediaPipe: "+e.getMessage())).build();
             recognizer=GestureRecognizer.createFromOptions(this,options);
             startCameraAnalysis();
-        }catch(Exception e){
-            Log.e(TAG,"Could not start gesture engine",e);
-            stopSelf();
-        }
+        }catch(Exception e){Log.e(TAG,"Could not start gesture engine",e);stopSelf();}
     }
 
     private void createChannel(){
         if(Build.VERSION.SDK_INT>=26){
-            NotificationChannel c=new NotificationChannel(CHANNEL,"AERHER-XM Air Cursor",
-                NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel c=new NotificationChannel(CHANNEL,"AERHER-XM Air Cursor",NotificationManager.IMPORTANCE_LOW);
             c.setDescription("Visible notification while the front camera tracks hand gestures.");
             NotificationManager nm=getSystemService(NotificationManager.class);
             if(nm!=null)nm.createNotificationChannel(c);
         }
     }
-
     private Notification buildNotification(){
         Intent open=new Intent(this,MainActivity.class);
-        PendingIntent pi=PendingIntent.getActivity(this,0,open,
-            PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-        return new NotificationCompat.Builder(this,CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_menu_camera)
+        PendingIntent pi=PendingIntent.getActivity(this,0,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+        return new NotificationCompat.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_menu_camera)
             .setContentTitle("AERHER-XM Air Cursor is active")
             .setContentText("Front camera is tracking hand gestures. Tap to open controls.")
-            .setContentIntent(pi).setOngoing(true).setCategory(NotificationCompat.CATEGORY_SERVICE)
-            .build();
+            .setContentIntent(pi).setOngoing(true).setCategory(NotificationCompat.CATEGORY_SERVICE).build();
     }
 
     private void startCameraAnalysis(){
-        if(ContextCompat.checkSelfPermission(this,Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){
-            stopSelf();return;
-        }
+        if(ContextCompat.checkSelfPermission(this,Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){stopSelf();return;}
         ListenableFuture<ProcessCameraProvider> future=ProcessCameraProvider.getInstance(this);
         future.addListener(()->{
             try{
                 provider=future.get();
-                ImageAnalysis analysis=new ImageAnalysis.Builder()
-                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build();
+                ImageAnalysis analysis=new ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build();
                 analysis.setAnalyzer(cameraExecutor,proxy->{
                     try{
                         if(recognizer!=null){
@@ -112,26 +97,25 @@ public class CameraGestureService extends LifecycleService {
     }
 
     private void onResult(GestureRecognizerResult result,MPImage input){
-        if(result==null||result.landmarks().isEmpty()||result.landmarks().get(0).size()<9)return;
+        if(result==null||result.landmarks().isEmpty()||result.landmarks().get(0).size()<21)return;
         var hand=result.landmarks().get(0);
-        var tip=hand.get(8);var thumb=hand.get(4);
-        float dx=tip.x()-thumb.x(),dy=tip.y()-thumb.y();
-        boolean pinch=Math.sqrt(dx*dx+dy*dy)<0.055f;
+        var indexTip=hand.get(8);
+        var thumbTip=hand.get(4);
+        var wrist=hand.get(0);
+        float dx=indexTip.x()-thumbTip.x(),dy=indexTip.y()-thumbTip.y();
+        float pinchDistance=(float)Math.sqrt(dx*dx+dy*dy);
+        // Separate engage/release thresholds prevent jitter from repeatedly clicking.
+        boolean pinch=pinchDistance<0.035f;
         String gesture="HAND";
         if(!result.gestures().isEmpty()&&!result.gestures().get(0).isEmpty())
             gesture=result.gestures().get(0).get(0).categoryName();
         AetherAccessibilityService.updateFromGesture(
-            Math.max(0,Math.min(1,1-tip.x())),Math.max(0,Math.min(1,tip.y())),gesture,pinch);
+            1-indexTip.x(),indexTip.y(),gesture,pinch,wrist.x());
     }
 
-    @Override public int onStartCommand(Intent intent,int flags,int startId){
-        super.onStartCommand(intent,flags,startId);
-        return START_STICKY;
-    }
-
+    @Override public int onStartCommand(Intent intent,int flags,int startId){super.onStartCommand(intent,flags,startId);return START_STICKY;}
     @Override public void onDestroy(){
-        running=false;
-        if(provider!=null)provider.unbindAll();
+        running=false;if(provider!=null)provider.unbindAll();
         if(recognizer!=null)recognizer.close();
         if(cameraExecutor!=null)cameraExecutor.shutdown();
         super.onDestroy();
