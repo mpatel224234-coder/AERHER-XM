@@ -1,7 +1,7 @@
-# AERHER-XM Air Cursor controls (v0.4)
-- Index-point gesture (Pointing_Up): move the index fingertip to control the smoothed cursor; moving the finger up/down triggers a throttled page scroll.
-- Thumb + index pinch: one click per pinch. The fingers must separate before another click is armed.
-- Open palm (Open_Palm): horizontal palm movement triggers a left/right swipe.
-- Cursor uses exponential smoothing to reduce landmark jitter.
-- Tracking runs through a visible foreground camera service. Accessibility actions require the user to enable the service in Android settings.
-- Model inference is on-device; camera frames are not uploaded by this app.
+# AERHER-XM v0.5 interaction tuning
+- Cursor freezes when hand tracking is lost and reacquires from the last cursor position using a relative hand anchor.
+- PC-style arrow cursor.
+- Adaptive smoothing, dead zone and capped pointer speed.
+- Thumb-index pinch is a press state; one click fires on release. Losing the hand cancels a pending press.
+- Only index and thumb are used for clicking.
+- Pointing_Up motion scrolls; open palm horizontal motion swipes.
