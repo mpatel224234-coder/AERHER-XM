@@ -24,6 +24,21 @@ jobs:
           unzip -q AETHER_X_Prototype_01.zip -d xm-project
           test -f xm-project/aetherx/settings.gradle
           test -f xm-project/aetherx/app/build.gradle
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          gradle_file = Path("xm-project/aetherx/app/build.gradle")
+          source = gradle_file.read_text()
+          fixed, count = re.subn(
+              r"(\\bminSdkVersion\\b\\s*(?:=\\s*)?|\\bminSdk\\b\\s*=\\s*)23\\b",
+              r"\\g<1>24",
+              source
+          )
+          if count == 0:
+              raise SystemExit("Could not locate minSdk 23 in app/build.gradle; stopping rather than changing an unknown setting.")
+          gradle_file.write_text(fixed)
+          print(f"Raised minSdk 23 to 24 in {count} location(s) to meet MediaPipe's minimum.")
+          PY
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
