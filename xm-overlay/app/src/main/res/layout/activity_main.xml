@@ -1,46 +1,386 @@
+<?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="#080F1D" android:fillViewport="true">
-  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:orientation="vertical" android:padding="20dp">
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="AERHER-XM" android:textColor="#EAF6FF" android:textSize="30sp" android:textStyle="bold"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="2D FRONT CAMERA  ·  AIR CURSOR" android:textColor="#9CB8D4" android:textSize="12sp" android:paddingBottom="16dp"/>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
-        android:background="@drawable/glass_panel" android:padding="18dp">
-      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="CURSOR CONTROL"
-          android:textColor="#8DEBFF" android:textStyle="bold" android:textSize="16sp"/>
-      <TextView android:id="@+id/cameraStatus" android:layout_width="match_parent" android:layout_height="wrap_content"
-          android:text="CAMERA · STOPPED" android:textColor="#EAF6FF" android:paddingTop="12dp"/>
-      <TextView android:id="@+id/accessibilityStatus" android:layout_width="match_parent" android:layout_height="wrap_content"
-          android:text="ACCESSIBILITY · NOT ENABLED" android:textColor="#EAF6FF" android:paddingTop="6dp"/>
-      <Button android:id="@+id/accessibilityButton" android:layout_width="match_parent" android:layout_height="wrap_content"
-          android:layout_marginTop="12dp" android:text="ENABLE ACCESSIBILITY"/>
-      <Button android:id="@+id/trackingButton" android:layout_width="match_parent" android:layout_height="wrap_content"
-          android:layout_marginTop="8dp" android:text="START AIR CURSOR"/>
-      <TextView android:id="@+id/detailText" android:layout_width="match_parent" android:layout_height="wrap_content"
-          android:text="2D palm tracking. Move your palm to move the cursor." android:textColor="#B9CADC" android:textSize="12sp" android:paddingTop="10dp"/>
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_dashboard"
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:overScrollMode="never">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingTop="22dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="32dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="A E R H E R  /  LABS"
+                    android:textColor="#78DDF7"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.18"/>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="AERHER-XM"
+                    android:textColor="#F2F7FF"
+                    android:textSize="30sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="-0.03"/>
+            </LinearLayout>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/pill_status"
+                android:paddingStart="12dp"
+                android:paddingTop="7dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="7dp"
+                android:text="●  OFFLINE CORE"
+                android:textColor="#75E5C1"
+                android:textSize="10sp"
+                android:textStyle="bold"/>
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:layout_marginBottom="20dp"
+            android:text="AIR INTERACTION SYSTEM  /  CONTROL DECK"
+            android:textColor="#8FA8C6"
+            android:textSize="11sp"
+            android:letterSpacing="0.08"/>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/glass_panel_accent"
+            android:elevation="5dp"
+            android:orientation="vertical"
+            android:padding="20dp">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="01  /  TRACKING CONSOLE"
+                    android:textColor="#9CEBFF"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.06"/>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="● READY"
+                    android:textColor="#77E4BD"
+                    android:textSize="10sp"
+                    android:textStyle="bold"/>
+            </LinearLayout>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="13dp"
+                android:text="Your hand.\nYour control."
+                android:textColor="#F4F8FF"
+                android:textSize="29sp"
+                android:lineSpacingExtra="1dp"
+                android:textStyle="bold"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="7dp"
+                android:layout_marginBottom="16dp"
+                android:text="Use natural hand gestures to move the on-screen pointer and navigate."
+                android:textColor="#B9CBE0"
+                android:textSize="13sp"
+                android:lineSpacingExtra="3dp"/>
+            <TextView
+                android:id="@+id/cameraStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/glass_panel"
+                android:padding="12dp"
+                android:text="CAMERA  /  STOPPED"
+                android:textColor="#EAF6FF"
+                android:textSize="12sp"
+                android:textStyle="bold"/>
+            <TextView
+                android:id="@+id/accessibilityStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/glass_panel"
+                android:padding="12dp"
+                android:text="ACCESSIBILITY  /  NOT ENABLED"
+                android:textColor="#EAF6FF"
+                android:textSize="12sp"
+                android:textStyle="bold"/>
+            <Button
+                android:id="@+id/trackingButton"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="16dp"
+                android:backgroundTint="#72DDF7"
+                android:text="START AIR CURSOR"
+                android:textAllCaps="false"
+                android:textColor="#071321"
+                android:textSize="14sp"
+                android:textStyle="bold"/>
+            <Button
+                android:id="@+id/accessibilityButton"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="#294D6A8C"
+                android:text="Enable accessibility service"
+                android:textAllCaps="false"
+                android:textColor="#DCEBFA"
+                android:textSize="13sp"/>
+            <TextView
+                android:id="@+id/detailText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Pinch index + thumb to move. Raise index + middle fingers to scroll."
+                android:textColor="#AFC4DA"
+                android:textSize="12sp"
+                android:lineSpacingExtra="2dp"/>
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="11dp"
+            android:text="GESTURE PROFILES"
+            android:textColor="#EAF4FF"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.1"/>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/glass_panel"
+                android:orientation="vertical"
+                android:padding="15dp">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="01  /  POINTER"
+                    android:textColor="#7EDFF8"
+                    android:textSize="10sp"
+                    android:textStyle="bold"/>
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Pinch"
+                    android:textColor="#F2F7FF"
+                    android:textSize="20sp"
+                    android:textStyle="bold"/>
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:text="Touch index + thumb, then move your hand."
+                    android:textColor="#AFC1D6"
+                    android:textSize="11sp"
+                    android:lineSpacingExtra="2dp"/>
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/glass_panel"
+                android:orientation="vertical"
+                android:padding="15dp">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="02  /  NAVIGATION"
+                    android:textColor="#B8A6FF"
+                    android:textSize="10sp"
+                    android:textStyle="bold"/>
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Scroll"
+                    android:textColor="#F2F7FF"
+                    android:textSize="20sp"
+                    android:textStyle="bold"/>
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:text="Raise index + middle; fold ring + pinky."
+                    android:textColor="#AFC1D6"
+                    android:textSize="11sp"
+                    android:lineSpacingExtra="2dp"/>
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/glass_panel"
+            android:orientation="vertical"
+            android:padding="15dp">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="03  /  QUICK ACTION"
+                android:textColor="#91E5C8"
+                android:textSize="10sp"
+                android:textStyle="bold"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="Open palm  →  horizontal page swipe     •     Short stationary pinch  →  click"
+                android:textColor="#D6E4F4"
+                android:textSize="12sp"
+                android:lineSpacingExtra="3dp"/>
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="11dp"
+            android:text="PERSONALIZE CONTROL"
+            android:textColor="#EAF4FF"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.1"/>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/glass_panel"
+            android:orientation="vertical"
+            android:padding="18dp">
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="CURSOR SENSITIVITY"
+                android:textColor="#91E5FF"
+                android:textSize="11sp"
+                android:textStyle="bold"/>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginTop="10dp"
+                    android:text="Movement response"
+                    android:textColor="#DCE8F6"
+                    android:textSize="13sp"/>
+                <TextView
+                    android:id="@+id/sensitivityValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="100%"
+                    android:textColor="#8DEBFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold"/>
+            </LinearLayout>
+            <SeekBar
+                android:id="@+id/sensitivity"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="7dp"
+                android:max="170"
+                android:progress="70"
+                android:progressTint="#69DDF7"
+                android:thumbTint="#E5FAFF"/>
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="6dp"
+                android:background="#315D7898"/>
+            <Switch
+                android:id="@+id/invertX"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="52dp"
+                android:text="Reverse horizontal movement"
+                android:textColor="#E1ECF8"
+                android:textSize="13sp"
+                android:thumbTint="#7DDBF2"
+                android:trackTint="#54718BA5"/>
+            <Switch
+                android:id="@+id/invertY"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="52dp"
+                android:text="Reverse vertical movement"
+                android:textColor="#E1ECF8"
+                android:textSize="13sp"
+                android:thumbTint="#7DDBF2"
+                android:trackTint="#54718BA5"/>
+            <Switch
+                android:id="@+id/pinchClick"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="52dp"
+                android:text="Enable pinch-to-click"
+                android:textColor="#E1ECF8"
+                android:textSize="13sp"
+                android:thumbTint="#7DDBF2"
+                android:trackTint="#54718BA5"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="A quick, steady pinch clicks. Hold and move to control the pointer."
+                android:textColor="#8FA9C4"
+                android:textSize="11sp"
+                android:lineSpacingExtra="2dp"/>
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:gravity="center"
+            android:text="AERHER-XM  •  BUILT FOR HANDS-FREE CONTROL"
+            android:textColor="#607D9D"
+            android:textSize="10sp"
+            android:letterSpacing="0.08"/>
     </LinearLayout>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
-        android:layout_marginTop="16dp" android:background="@drawable/glass_panel" android:padding="18dp">
-      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="CURSOR SETTINGS"
-          android:textColor="#8DEBFF" android:textStyle="bold" android:textSize="16sp"/>
-      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Sensitivity"
-          android:textColor="#EAF6FF" android:paddingTop="14dp"/>
-      <TextView android:id="@+id/sensitivityValue" android:layout_width="match_parent" android:layout_height="wrap_content"
-          android:text="100%" android:textColor="#8DEBFF" android:textStyle="bold"/>
-      <SeekBar android:id="@+id/sensitivity" android:layout_width="match_parent" android:layout_height="wrap_content"
-          android:max="170" android:progress="70"/>
-      <Switch android:id="@+id/invertX" android:layout_width="match_parent" android:layout_height="wrap_content"
-          android:text="Reverse horizontal movement (X)" android:textColor="#EAF6FF" android:paddingTop="10dp"/>
-      <Switch android:id="@+id/invertY" android:layout_width="match_parent" android:layout_height="wrap_content"
-          android:text="Reverse vertical movement (Y)" android:textColor="#EAF6FF" android:paddingTop="8dp"/>
-      <Switch android:id="@+id/pinchClick" android:layout_width="match_parent" android:layout_height="wrap_content"
-          android:text="Enable intentional pinch-to-click" android:textColor="#EAF6FF" android:paddingTop="8dp"/>
-      <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-          android:text="No click is triggered by cursor movement alone. Disable pinch-to-click to turn off gesture clicking."
-          android:textColor="#9CB8D4" android:textSize="12sp" android:paddingTop="8dp"/>
-    </LinearLayout>
-  </LinearLayout>
 </ScrollView>
