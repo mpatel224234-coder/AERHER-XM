@@ -45,6 +45,14 @@ jobs:
               print("No minSdk 23 declaration found; leaving project unchanged and continuing to Gradle build.")
           PY
 
+      - name: Upload expanded source for implementation audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: aerher-xm-expanded-source
+          path: xm-project/aetherx/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
