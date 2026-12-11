@@ -30,6 +30,10 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(state);
         setContentView(R.layout.activity_main);
         prefs=getSharedPreferences("cursor_settings",MODE_PRIVATE);
+        // One-time migration: make vertical movement natural for existing installs too.
+        if(!prefs.getBoolean("vertical_direction_v2",false)){
+            prefs.edit().putBoolean("invert_y",false).putBoolean("vertical_direction_v2",true).apply();
+        }
         cameraStatus=findViewById(R.id.cameraStatus);
         accessibilityStatus=findViewById(R.id.accessibilityStatus);
         detailText=findViewById(R.id.detailText);
@@ -64,7 +68,7 @@ public class MainActivity extends AppCompatActivity {
     private void updateSensitivityLabel(){sensitivityValue.setText((sensitivity.getProgress()+30)+"%");}
     private void startTracking(){
         ContextCompat.startForegroundService(this,new Intent(this,CameraGestureService.class));
-        detailText.setText("Pinch index + thumb and move your hand to control the cursor. Raise index + middle fingers (fold ring + pinky) and move vertically to scroll.");
+        detailText.setText("Pinch index + thumb to move the cursor. Move your hand up to move the cursor up; move down to move it down. Horizontal cursor response is boosted. Raise index + middle fingers (fold ring + pinky) to scroll.");
         refreshStatus();
     }
     private void stopTracking(){
