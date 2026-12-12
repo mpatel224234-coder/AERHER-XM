@@ -84,6 +84,8 @@ public class AetherAccessibilityService extends AccessibilityService {
     private GestureDescription.StrokeDescription dragStroke;
     private float dragLastX=Float.NaN,dragLastY=Float.NaN;
     private float dragScreenX,dragScreenY,dragPendingX,dragPendingY;
+    private boolean dragTracking=false;
+    private float dragAnchorX,dragAnchorY,dragOriginX,dragOriginY;
     private long scrollGestureStartedAt=0;
     private boolean scrollModeUp=false,scrollModeDown=false,scrollGestureActive=false;
     private void update(float nx,float ny,String gesture,boolean pointerPinch,boolean dragPinch,boolean scrollUp,boolean scrollDown,float palmX,float palmY,long now){
@@ -132,7 +134,7 @@ public class AetherAccessibilityService extends AccessibilityService {
             pointerCursorStartX=cursorX;pointerCursorStartY=cursorY;
         }
         float travel=(float)Math.hypot((nx-pointerStartX)*width,(ny-pointerStartY)*height);
-        if(travel>dp(10))pointerMoved=true;
+        if(travel>dp(20))pointerMoved=true;
         if(pointerMoved){
             float sens=sensitivity()/100f;
             float signX=pref("invert_x",true)?-1f:1f;
@@ -153,13 +155,13 @@ public class AetherAccessibilityService extends AccessibilityService {
                 // Moving the cursor and releasing 8+4 is never a click.
                 pendingPinches=0;lastPinchAt=0;
             }else if(pref("pinch_click",true)){
-                if(now-lastPinchAt>380)pendingPinches=0;
+                if(now-lastPinchAt>520)pendingPinches=0;
                 pendingPinches++;
                 lastPinchAt=now;
             }
             pointerMoved=false;
         }
-        if(pendingPinches>0&&now-lastPinchAt>380){
+        if(pendingPinches>0&&now-lastPinchAt>520){
             if(pref("pinch_click",true)){
                 if(pendingPinches==1)tap(cursorX,cursorY);
                 else {tap(cursorX,cursorY);main.postDelayed(()->tap(cursorX,cursorY),115);}
@@ -173,23 +175,29 @@ public class AetherAccessibilityService extends AccessibilityService {
     }
 
     private void handleDrag(float nx,float ny){
-        if(!dragWasDown){
-            // Wait for a previous drag stroke to finish releasing before starting another one.
+        if(!dragTracking){
+            // Arm drag first; do not generate any screen contact for tiny hand tremors.
             if(dragStrokeOpen||dragGestureInFlight)return;
-            dragWasDown=true;
+            dragTracking=true;
+            dragAnchorX=nx;dragAnchorY=ny;
+            dragOriginX=cursorX;dragOriginY=cursorY;
             dragLastX=nx;dragLastY=ny;
-            dragScreenX=cursorX;dragScreenY=cursorY;
-            dragPendingX=dragScreenX;dragPendingY=dragScreenY;
             return;
         }
-        float dx=(nx-dragLastX)*width*4.0f;
-        float dy=(ny-dragLastY)*height*1.85f;
-        dragLastX=nx;dragLastY=ny;
-        if(Math.hypot(dx,dy)>=dp(3)){
-            dragPendingX=clamp(dragPendingX+dx,dp(2),width-dp(3));
-            dragPendingY=clamp(dragPendingY+dy,dp(2),height-dp(3));
-            dispatchDragSegment();
+        float totalDx=(nx-dragAnchorX)*width;
+        float totalDy=(ny-dragAnchorY)*height;
+        if(!dragWasDown){
+            // Require a deliberate hand movement before the screen is touched.
+            if(Math.hypot(totalDx,totalDy)<dp(28))return;
+            dragWasDown=true;
+            dragScreenX=dragOriginX;dragScreenY=dragOriginY;
         }
+        // Horizontal drag is amplified because the front camera has less reliable
+        // left/right travel; vertical drag remains deliberately less sensitive.
+        dragPendingX=clamp(dragOriginX+totalDx*6.5f,dp(2),width-dp(3));
+        dragPendingY=clamp(dragOriginY+totalDy*2.0f,dp(2),height-dp(3));
+        dragLastX=nx;dragLastY=ny;
+        dispatchDragSegment();
     }
 
     private void dispatchDragSegment(){
@@ -245,6 +253,7 @@ public class AetherAccessibilityService extends AccessibilityService {
     }
 
     private void stopDrag(){
+        dragTracking=false;
         if(dragWasDown)dragWasDown=false;
         dragLastX=Float.NaN;dragLastY=Float.NaN;
         if(dragStrokeOpen&&!dragGestureInFlight)finishDragStroke();
