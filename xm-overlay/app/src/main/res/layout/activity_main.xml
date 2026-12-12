@@ -241,7 +241,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="5dp"
-                    android:text="Landmark 8 + 3 = scroll UP; landmark 8 + 2 = scroll DOWN. Hold either for over 2 seconds for continuous scrolling."
+                    android:text="Scroll UP: touch landmarks 4 + 16 (thumb + ring tip), then release for one scroll. Hold over 2 seconds for continuous UP. Scroll DOWN: touch 4 + 20 (thumb + little tip), then release for one scroll. Hold over 2 seconds for continuous DOWN. Keep all other fingers extended; they trigger no actions."
                     android:textColor="#AFC1D6"
                     android:textSize="11sp"
                     android:lineSpacingExtra="2dp"/>
