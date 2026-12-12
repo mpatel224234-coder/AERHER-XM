@@ -68,7 +68,7 @@ public class MainActivity extends AppCompatActivity {
     private void updateSensitivityLabel(){sensitivityValue.setText((sensitivity.getProgress()+30)+"%");}
     private void startTracking(){
         ContextCompat.startForegroundService(this,new Intent(this,CameraGestureService.class));
-        detailText.setText("Pinch index + thumb to move the cursor. Move your hand up to move the cursor up; move down to move it down. Horizontal cursor response is boosted. Raise index + middle fingers (fold ring + pinky) to scroll.");
+        detailText.setText("Both hands supported. 8+4 moves the cursor; double pinch = single click; triple pinch = double click. 12+4 drags. 8+3 scrolls up; 8+2 scrolls down; hold 2 seconds for continuous scrolling. Open palm swipes pages.");
         refreshStatus();
     }
     private void stopTracking(){
