@@ -31,9 +31,9 @@ public class AetherAccessibilityService extends AccessibilityService {
     private long lastClickAt=0,lastScrollAt=0,lastSwipeAt=0,lastFrameAt=0;
 
     public static boolean isConnected(){return active!=null;}
-    public static void updateFromGesture(float nx,float ny,String gesture,boolean pinch,boolean middleOnlyScroll,float palmX,float palmY){
+    public static void updateFromGesture(float nx,float ny,String gesture,boolean pointerPinch,boolean dragPinch,boolean scrollUp,boolean scrollDown,float palmX,float palmY){
         AetherAccessibilityService s=active; long now=SystemClock.elapsedRealtime();
-        if(s!=null&&now-lastPostedAt>=16){lastPostedAt=now;s.main.post(()->s.update(nx,ny,gesture,pinch,middleOnlyScroll,palmX,palmY,now));}
+        if(s!=null&&now-lastPostedAt>=16){lastPostedAt=now;s.main.post(()->s.update(nx,ny,gesture,pointerPinch,dragPinch,scrollUp,scrollDown,palmX,palmY,now));}
     }
     private boolean airSwipePinching=false;
     private float airSwipeAnchorX=Float.NaN,airSwipeAnchorY=Float.NaN;
@@ -79,22 +79,26 @@ public class AetherAccessibilityService extends AccessibilityService {
     private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+0.5f);}
     private boolean pref(String key,boolean fallback){return getSharedPreferences("cursor_settings",MODE_PRIVATE).getBoolean(key,fallback);}
     private int sensitivity(){return getSharedPreferences("cursor_settings",MODE_PRIVATE).getInt("sensitivity",100);}
-    private void update(float nx,float ny,String gesture,boolean pinch,boolean middleOnlyScroll,float palmX,float palmY,long now){
+    private boolean dragWasDown=false;
+    private float dragLastX=Float.NaN,dragLastY=Float.NaN;
+    private long dragLastAt=0,scrollGestureStartedAt=0;
+    private boolean scrollModeUp=false,scrollModeDown=false;
+    private int pinchReleaseCount=0;
+    private long lastPinchReleaseAt=0;
+    private void update(float nx,float ny,String gesture,boolean pointerPinch,boolean dragPinch,boolean scrollUp,boolean scrollDown,float palmX,float palmY,long now){
         if(!handVisible){
             if(Float.isNaN(cursorX)){cursorX=width*.5f;cursorY=height*.5f;moveCursor();}
             handAnchorX=nx;handAnchorY=ny;cursorAnchorX=cursorX;cursorAnchorY=cursorY;
-            handVisible=true;pinchWasDown=false;previousPointY=Float.NaN;previousPalmX=Float.NaN;
+            handVisible=true;pinchWasDown=false;previousPalmX=Float.NaN;
         }
-        if(pinch){
+        // 8+4: smooth full-screen cursor movement while pinched.
+        if(pointerPinch){
             if(!pinchWasDown){
-                pinchWasDown=true;pinchStartedAt=now;pinchStartX=cursorX;pinchStartY=cursorY;
-                handAnchorX=nx;handAnchorY=ny;cursorAnchorX=cursorX;cursorAnchorY=cursorY;lastFrameAt=0;
+                pinchWasDown=true;handAnchorX=nx;handAnchorY=ny;cursorAnchorX=cursorX;cursorAnchorY=cursorY;lastFrameAt=0;
             }
             float sens=sensitivity()/100f;
             float signX=pref("invert_x",true)?-1f:1f,signY=pref("invert_y",false)?-1f:1f;
-            // Front-camera horizontal travel is limited, so apply extra gain on X only.
             float targetX=cursorAnchorX+(nx-handAnchorX)*width*2.20f*sens*signX;
-            // Natural vertical mapping: move hand up -> cursor up; hand down -> cursor down.
             float targetY=cursorAnchorY+(ny-handAnchorY)*height*1.20f*sens*signY;
             targetX=clamp(targetX,dp(2),width-dp(3));targetY=clamp(targetY,dp(2),height-dp(3));
             float dt=lastFrameAt==0?.033f:Math.max(.008f,Math.min(.080f,(now-lastFrameAt)/1000f));lastFrameAt=now;
@@ -102,32 +106,50 @@ public class AetherAccessibilityService extends AccessibilityService {
             if(dist>dp(1.5f)){
                 float alphaX=dist>dp(70)?.48f:(dist>dp(18)?.36f:.28f);
                 float alphaY=dist>dp(70)?.42f:(dist>dp(18)?.30f:.20f);
-                float sx=dx*alphaX,sy=dy*alphaY;
-                float maxX=dp(260)*dt,maxY=dp(180)*dt;
-                sx=clamp(sx,-maxX,maxX);sy=clamp(sy,-maxY,maxY);
+                float sx=clamp(dx*alphaX,-dp(260)*dt,dp(260)*dt);
+                float sy=clamp(dy*alphaY,-dp(180)*dt,dp(180)*dt);
                 cursorX+=sx;cursorY+=sy;moveCursor();
             }
         }else if(pinchWasDown){
-            long held=now-pinchStartedAt;
-            float moved=(float)Math.hypot(cursorX-pinchStartX,cursorY-pinchStartY);
-            if(pref("pinch_click",true)&&held<=320&&moved<=dp(22)&&now-lastClickAt>260){
-                tap(cursorX,cursorY);lastClickAt=now;
-            }
             pinchWasDown=false;lastFrameAt=0;
+            if(now-lastPinchReleaseAt>520)pinchReleaseCount=0;
+            pinchReleaseCount++;lastPinchReleaseAt=now;
         }
-        if(middleOnlyScroll&&!pinch){
-            if(Float.isNaN(previousPointY))previousPointY=palmY;
-            float delta=palmY-previousPointY;
-            if(Math.abs(delta)>=.012f&&now-lastScrollAt>135){
-                scroll(delta<0);lastScrollAt=now;previousPointY=palmY;
+        // Resolve multi-pinch only after the short grouping window:
+        // 2 pinches => one click; 3 pinches => double click.
+        if(!pointerPinch&&pinchReleaseCount>0&&now-lastPinchReleaseAt>520){
+            if(pref("pinch_click",true)){
+                if(pinchReleaseCount==2)tap(cursorX,cursorY);
+                else if(pinchReleaseCount>=3){tap(cursorX,cursorY);main.postDelayed(()->tap(cursorX,cursorY),110);}
             }
-        }else previousPointY=Float.NaN;
-        if("Open_Palm".equals(gesture)&&!pinch&&!middleOnlyScroll){
+            pinchReleaseCount=0;
+        }
+        // 12+4: held drag. Send short continuous directional drag segments.
+        if(dragPinch){
+            if(!dragWasDown){dragWasDown=true;dragLastX=nx;dragLastY=ny;dragLastAt=now;}
+            else if(now-dragLastAt>=110){
+                float dx=(nx-dragLastX)*width,dy=(ny-dragLastY)*height;
+                if(Math.hypot(dx,dy)>=3f){
+                    float sx=clamp(cursorX,dp(2),width-dp(3)),sy=clamp(cursorY,dp(2),height-dp(3));
+                    Path p=new Path();p.moveTo(sx,sy);p.lineTo(clamp(sx+dx,dp(2),width-dp(3)),clamp(sy+dy,dp(2),height-dp(3)));
+                    dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p,0,180)).build(),null,null);
+                    cursorX=clamp(cursorX+dx,dp(2),width-dp(3));cursorY=clamp(cursorY+dy,dp(2),height-dp(3));moveCursor();
+                }
+                dragLastX=nx;dragLastY=ny;dragLastAt=now;
+            }
+        }else{dragWasDown=false;dragLastX=Float.NaN;dragLastY=Float.NaN;}
+        // 8+3 = UP, 8+2 = DOWN. A hold beyond 2 seconds repeats scrolling.
+        boolean activeScroll=scrollUp||scrollDown;
+        if(activeScroll){
+            boolean up=scrollUp;
+            if(!scrollModeUp&&!scrollModeDown){scrollGestureStartedAt=now;scrollModeUp=up;scrollModeDown=!up;scroll(up);lastScrollAt=now;}
+            else if((up&&!scrollModeUp)||(!up&&!scrollModeDown)){scrollModeUp=up;scrollModeDown=!up;scrollGestureStartedAt=now;scroll(up);lastScrollAt=now;}
+            else if(now-scrollGestureStartedAt>=2000&&now-lastScrollAt>=360){scroll(up);lastScrollAt=now;}
+        }else{scrollModeUp=false;scrollModeDown=false;scrollGestureStartedAt=0;}
+        if("Open_Palm".equals(gesture)&&!pointerPinch&&!dragPinch&&!activeScroll){
             if(Float.isNaN(previousPalmX))previousPalmX=palmX;
             float d=palmX-previousPalmX;
-            if(Math.abs(d)>=.22f&&now-lastSwipeAt>650){
-                horizontalSwipe(d<0);lastSwipeAt=now;previousPalmX=palmX;
-            }
+            if(Math.abs(d)>=.22f&&now-lastSwipeAt>650){horizontalSwipe(d<0);lastSwipeAt=now;previousPalmX=palmX;}
         }else previousPalmX=Float.NaN;
     }
     private float clamp(float v,float min,float max){return Math.max(min,Math.min(max,v));}
