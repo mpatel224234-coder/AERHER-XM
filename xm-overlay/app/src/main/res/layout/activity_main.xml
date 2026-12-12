@@ -161,7 +161,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="Both hands supported. Use landmarks 8 + 4 to move the cursor; double pinch = single click, triple pinch = double click."
+                android:text="Either hand can control the system. 8 + 4 moves the cursor; stationary pinch clicks. Releasing after movement never clicks."
                 android:textColor="#AFC4DA"
                 android:textSize="12sp"
                 android:lineSpacingExtra="2dp"/>
@@ -201,7 +201,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Pinch"
+                    android:text="Touch / Pinch"
                     android:textColor="#F2F7FF"
                     android:textSize="20sp"
                     android:textStyle="bold"/>
@@ -209,7 +209,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="5dp"
-                    android:text="Landmarks 8 + 4: move the cursor in any direction. Double pinch = single click; triple pinch = double click."
+                    android:text="Landmarks 8 + 4: touch and move for smooth cursor control. Release after movement only locks the cursor (no click). A stationary single pinch = single click; two stationary pinches = double click."
                     android:textColor="#AFC1D6"
                     android:textSize="11sp"
                     android:lineSpacingExtra="2dp"/>
@@ -266,7 +266,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="Landmarks 12 + 4: touch and move to drag; release to stop. Open palm: horizontal page swipe."
+                android:text="Landmarks 12 + 4: drag only; cursor stays locked while screen content follows hand movement. Release to stop. Open palm: horizontal page swipe."
                 android:textColor="#D6E4F4"
                 android:textSize="12sp"
                 android:lineSpacingExtra="3dp"/>
@@ -358,7 +358,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="52dp"
-                android:text="Enable multi-pinch click"
+                android:text="Enable 8 + 4 pinch click"
                 android:textColor="#E1ECF8"
                 android:textSize="13sp"
                 android:thumbTint="#7DDBF2"
@@ -367,7 +367,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="Double pinch (8 + 4) = single click; triple pinch (8 + 4) = double click. Middle + thumb (12 + 4) = drag while held."
+                android:text="Stationary 8 + 4 pinch = single click; two stationary pinches = double click. Cursor movement followed by release never clicks. 12 + 4 = drag only; scrolling never clicks or moves the cursor."
                 android:textColor="#8FA9C4"
                 android:textSize="11sp"
                 android:lineSpacingExtra="2dp"/>
