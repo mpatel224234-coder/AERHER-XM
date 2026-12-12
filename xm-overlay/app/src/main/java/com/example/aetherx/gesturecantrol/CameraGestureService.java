@@ -47,7 +47,7 @@ public class CameraGestureService extends LifecycleService {
         try{
             BaseOptions base=BaseOptions.builder().setModelAssetPath("hand_landmarker.task").build();
             HandLandmarker.HandLandmarkerOptions options=HandLandmarker.HandLandmarkerOptions.builder()
-                .setBaseOptions(base).setRunningMode(RunningMode.LIVE_STREAM).setNumHands(1)
+                .setBaseOptions(base).setRunningMode(RunningMode.LIVE_STREAM).setNumHands(2)
                 .setMinHandDetectionConfidence(0.55f).setMinHandPresenceConfidence(0.55f)
                 .setMinTrackingConfidence(0.50f).setResultListener(this::onResult)
                 .setErrorListener(e->Log.e(TAG,"HandLandmarker: "+e.getMessage())).build();
@@ -102,43 +102,36 @@ public class CameraGestureService extends LifecycleService {
         },ContextCompat.getMainExecutor(this));
     }
     private void onResult(HandLandmarkerResult result,MPImage input){
-        if(result==null||result.landmarks().isEmpty()||result.landmarks().get(0).size()<21){
-            pinchActive=false;AetherAccessibilityService.markHandLost();return;
+        if(result==null||result.landmarks().isEmpty()){
+            AetherAccessibilityService.markHandLost();return;
         }
+        // Accept either left or right hand. Use the first confidently tracked hand;
+        // the gesture mapping is landmark-based and does not depend on handedness.
         var hand=result.landmarks().get(0);
+        if(hand.size()<21){AetherAccessibilityService.markHandLost();return;}
         var indexTip=hand.get(8);var thumbTip=hand.get(4);var wrist=hand.get(0);
         var indexMcp=hand.get(5);var middleMcp=hand.get(9);
         var ringMcp=hand.get(13);var pinkyMcp=hand.get(17);
         var middleTip=hand.get(12);
-        boolean indexUp=indexTip.y()<hand.get(6).y()&&hand.get(6).y()<indexMcp.y();
-        boolean middleUp=middleTip.y()<hand.get(10).y()&&hand.get(10).y()<middleMcp.y();
-        boolean ringFolded=hand.get(16).y()>hand.get(14).y();
-        boolean pinkyFolded=hand.get(20).y()>hand.get(18).y();
-        boolean middleFolded=middleTip.y()>hand.get(10).y();
-        boolean indexFolded=indexTip.y()>hand.get(6).y();
-        // Index-thumb is the ONLY click/cursor pinch. Require the remaining fingers folded.
-        float indexThumbDistance=(float)Math.hypot(indexTip.x()-thumbTip.x(),indexTip.y()-thumbTip.y());
-        boolean indexThumbPose=indexUp&&middleFolded&&ringFolded&&pinkyFolded;
-        if(!pinchActive&&indexThumbPose&&indexThumbDistance<=0.040f)pinchActive=true;
-        else if(pinchActive&&(!indexThumbPose||indexThumbDistance>=0.065f))pinchActive=false;
+        float d84=(float)Math.hypot(indexTip.x()-thumbTip.x(),indexTip.y()-thumbTip.y());
+        float d124=(float)Math.hypot(middleTip.x()-thumbTip.x(),middleTip.y()-thumbTip.y());
+        // User-defined scroll pairs: index tip (8) with landmark 3 / landmark 2.
+        float d83=(float)Math.hypot(indexTip.x()-hand.get(3).x(),indexTip.y()-hand.get(3).y());
+        float d82=(float)Math.hypot(indexTip.x()-hand.get(2).x(),indexTip.y()-hand.get(2).y());
+        boolean pointerPinch=d84<=0.055f;
+        boolean dragPinch=d124<=0.055f;
+        boolean scrollUp=d83<=0.060f;
+        boolean scrollDown=d82<=0.060f;
         float palmX=(wrist.x()+indexMcp.x()+middleMcp.x()+ringMcp.x()+pinkyMcp.x())/5f;
         float palmY=(wrist.y()+indexMcp.y()+middleMcp.y()+ringMcp.y()+pinkyMcp.y())/5f;
-        // Scroll mode: middle finger alone is extended; index, ring, pinky and thumb stay folded.
-        float thumbToIndexMcp=(float)Math.hypot(thumbTip.x()-indexMcp.x(),thumbTip.y()-indexMcp.y());
-        boolean thumbFolded=thumbToIndexMcp<0.18f;
-        boolean middleOnlyScroll=middleUp&&indexFolded&&ringFolded&&pinkyFolded&&thumbFolded;
         float pinchX=(indexTip.x()+thumbTip.x())*.5f;
         float pinchY=(indexTip.y()+thumbTip.y())*.5f;
-        // Dedicated middle-finger + thumb pinch controls horizontal page turning.
-        float middleThumbDx=middleTip.x()-thumbTip.x();
-        float middleThumbDy=middleTip.y()-thumbTip.y();
-        float middleThumbDistance=(float)Math.hypot(middleThumbDx,middleThumbDy);
-        boolean pageSwipePose=middleUp&&indexFolded&&ringFolded&&pinkyFolded;
-        boolean pageSwipePinch=pageSwipePose&&middleThumbDistance<=0.045f;
-        float pageSwipeX=(middleTip.x()+thumbTip.x())*.5f;
-        float pageSwipeY=(middleTip.y()+thumbTip.y())*.5f;
-        AetherAccessibilityService.updateAirPageSwipe(pageSwipeX,pageSwipeY,pageSwipePinch);
-        AetherAccessibilityService.updateFromGesture(pinchX,pinchY,"HAND",pinchActive,middleOnlyScroll,palmX,middleTip.y());
+        boolean indexUp=indexTip.y()<hand.get(6).y();
+        boolean middleUp=middleTip.y()<hand.get(10).y();
+        boolean ringUp=hand.get(16).y()<hand.get(14).y();
+        boolean pinkyUp=hand.get(20).y()<hand.get(18).y();
+        String gesture=(indexUp&&middleUp&&ringUp&&pinkyUp)?"Open_Palm":"HAND";
+        AetherAccessibilityService.updateFromGesture(pinchX,pinchY,gesture,pointerPinch,dragPinch,scrollUp,scrollDown,palmX,palmY);
     }
     @Override public int onStartCommand(Intent intent,int flags,int startId){super.onStartCommand(intent,flags,startId);return START_STICKY;}
     @Override public void onDestroy(){
