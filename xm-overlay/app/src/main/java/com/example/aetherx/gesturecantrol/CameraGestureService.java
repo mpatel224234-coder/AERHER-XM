@@ -106,9 +106,14 @@ public class CameraGestureService extends LifecycleService {
     private float distance(NormalizedLandmark a,NormalizedLandmark b){
         return (float)Math.hypot(a.x()-b.x(),a.y()-b.y());
     }
-    private boolean extended(List<NormalizedLandmark> hand,int tip,int pip){
-        NormalizedLandmark wrist=hand.get(0);
-        return distance(hand.get(tip),wrist)>distance(hand.get(pip),wrist)*1.10f;
+    private boolean extended(List<NormalizedLandmark> hand,int mcp,int pip,int tip){
+        NormalizedLandmark a=hand.get(mcp),b=hand.get(pip),c=hand.get(tip),wrist=hand.get(0);
+        float ax=a.x()-b.x(),ay=a.y()-b.y();
+        float bx=c.x()-b.x(),by=c.y()-b.y();
+        float lengths=(float)(Math.hypot(ax,ay)*Math.hypot(bx,by));
+        if(lengths<0.00001f)return false;
+        float straightness=(ax*bx+ay*by)/lengths;
+        return straightness< -0.55f&&distance(c,wrist)>distance(b,wrist)*1.05f;
     }
     private boolean contact(boolean wasActive,float d,float enter,float release){
         return wasActive?d<release:d<enter;
@@ -132,10 +137,10 @@ public class CameraGestureService extends LifecycleService {
         var indexMcp=hand.get(5);var middleMcp=hand.get(9);
         var ringMcp=hand.get(13);var littleMcp=hand.get(17);
 
-        boolean indexUp=extended(hand,8,6);
-        boolean middleUp=extended(hand,12,10);
-        boolean ringUp=extended(hand,16,14);
-        boolean littleUp=extended(hand,20,18);
+        boolean indexUp=extended(hand,5,6,8);
+        boolean middleUp=extended(hand,9,10,12);
+        boolean ringUp=extended(hand,13,14,16);
+        boolean littleUp=extended(hand,17,18,20);
 
         // Scale touch thresholds to the detected hand so distant and close hands behave consistently.
         float palmWidth=distance(indexMcp,littleMcp);
