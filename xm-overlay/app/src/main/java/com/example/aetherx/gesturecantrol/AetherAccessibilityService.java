@@ -81,8 +81,8 @@ public class AetherAccessibilityService extends AccessibilityService {
     private int sensitivity(){return getSharedPreferences("cursor_settings",MODE_PRIVATE).getInt("sensitivity",100);}
     private boolean dragWasDown=false;
     private float dragLastX=Float.NaN,dragLastY=Float.NaN;
-    private long dragLastAt=0,scrollGestureStartedAt=0;
-    private boolean scrollModeUp=false,scrollModeDown=false;
+    private long dragLastAt=0,scrollGestureStartedAt=0,lastScrollAt=0;
+    private boolean scrollModeUp=false,scrollModeDown=false,scrollGestureActive=false;
     private int pinchReleaseCount=0;
     private long lastPinchReleaseAt=0;
     private void update(float nx,float ny,String gesture,boolean pointerPinch,boolean dragPinch,boolean scrollUp,boolean scrollDown,float palmX,float palmY,long now){
@@ -138,14 +138,22 @@ public class AetherAccessibilityService extends AccessibilityService {
                 dragLastX=nx;dragLastY=ny;dragLastAt=now;
             }
         }else{dragWasDown=false;dragLastX=Float.NaN;dragLastY=Float.NaN;}
-        // 8+3 = UP, 8+2 = DOWN. A hold beyond 2 seconds repeats scrolling.
+        // New isolated scroll: 4+16 UP, 4+20 DOWN.
+        // Short touch = one scroll on release; hold >=2 seconds = repeated scrolling until release.
         boolean activeScroll=scrollUp||scrollDown;
         if(activeScroll){
             boolean up=scrollUp;
-            if(!scrollModeUp&&!scrollModeDown){scrollGestureStartedAt=now;scrollModeUp=up;scrollModeDown=!up;scroll(up);lastScrollAt=now;}
-            else if((up&&!scrollModeUp)||(!up&&!scrollModeDown)){scrollModeUp=up;scrollModeDown=!up;scrollGestureStartedAt=now;scroll(up);lastScrollAt=now;}
-            else if(now-scrollGestureStartedAt>=2000&&now-lastScrollAt>=360){scroll(up);lastScrollAt=now;}
-        }else{scrollModeUp=false;scrollModeDown=false;scrollGestureStartedAt=0;}
+            if(!scrollGestureActive || (up&&!scrollModeUp) || (!up&&!scrollModeDown)){
+                scrollGestureActive=true;scrollGestureStartedAt=now;
+                scrollModeUp=up;scrollModeDown=!up;lastScrollAt=0;
+            }else if(now-scrollGestureStartedAt>=2000 && (lastScrollAt==0 || now-lastScrollAt>=360)){
+                scroll(up);lastScrollAt=now;
+            }
+        }else if(scrollGestureActive){
+            if(now-scrollGestureStartedAt<2000)scroll(scrollModeUp);
+            scrollGestureActive=false;scrollModeUp=false;scrollModeDown=false;
+            scrollGestureStartedAt=0;lastScrollAt=0;
+        }
         if("Open_Palm".equals(gesture)&&!pointerPinch&&!dragPinch&&!activeScroll){
             if(Float.isNaN(previousPalmX))previousPalmX=palmX;
             float d=palmX-previousPalmX;
@@ -158,7 +166,7 @@ public class AetherAccessibilityService extends AccessibilityService {
         int py=Math.max(0,Math.min(height-dp(42),(int)cursorY-dp(4)));
         if(params.x!=px||params.y!=py){params.x=px;params.y=py;try{wm.updateViewLayout(cursor,params);}catch(Exception ignored){}}
     }
-    private void onHandLost(){if(!handVisible)return;handVisible=false;pinchWasDown=false;airSwipePinching=false;airSwipeAnchorX=Float.NaN;airSwipeAnchorY=Float.NaN;previousPointY=Float.NaN;previousPalmX=Float.NaN;lastFrameAt=0;}
+    private void onHandLost(){if(!handVisible)return;handVisible=false;pinchWasDown=false;airSwipePinching=false;airSwipeAnchorX=Float.NaN;airSwipeAnchorY=Float.NaN;previousPointY=Float.NaN;previousPalmX=Float.NaN;lastFrameAt=0;scrollGestureActive=false;scrollModeUp=false;scrollModeDown=false;scrollGestureStartedAt=0;lastScrollAt=0;}
     private void tap(float x,float y){Path p=new Path();p.moveTo(x,y);dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p,0,75)).build(),null,null);}
     private void scroll(boolean up){float cx=width*.50f,from=up?height*.72f:height*.30f,to=up?height*.30f:height*.72f;Path p=new Path();p.moveTo(cx,from);p.lineTo(cx,to);dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p,0,260)).build(),null,null);}
     private void horizontalSwipe(boolean left){float from=left?width*.78f:width*.22f,to=left?width*.22f:width*.78f,cy=height*.52f;Path p=new Path();p.moveTo(from,cy);p.lineTo(to,cy);dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p,0,240)).build(),null,null);}
