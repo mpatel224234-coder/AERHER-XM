@@ -115,21 +115,22 @@ public class CameraGestureService extends LifecycleService {
         var middleTip=hand.get(12);
         float d84=(float)Math.hypot(indexTip.x()-thumbTip.x(),indexTip.y()-thumbTip.y());
         float d124=(float)Math.hypot(middleTip.x()-thumbTip.x(),middleTip.y()-thumbTip.y());
-        // User-defined scroll pairs: index tip (8) with landmark 3 / landmark 2.
-        float d83=(float)Math.hypot(indexTip.x()-hand.get(3).x(),indexTip.y()-hand.get(3).y());
-        float d82=(float)Math.hypot(indexTip.x()-hand.get(2).x(),indexTip.y()-hand.get(2).y());
-        boolean pointerPinch=d84<=0.055f;
-        boolean dragPinch=d124<=0.055f;
-        boolean scrollUp=d83<=0.060f;
-        boolean scrollDown=d82<=0.060f;
-        float palmX=(wrist.x()+indexMcp.x()+middleMcp.x()+ringMcp.x()+pinkyMcp.x())/5f;
-        float palmY=(wrist.y()+indexMcp.y()+middleMcp.y()+ringMcp.y()+pinkyMcp.y())/5f;
-        float pinchX=(indexTip.x()+thumbTip.x())*.5f;
-        float pinchY=(indexTip.y()+thumbTip.y())*.5f;
+        // Scroll UP: thumb tip 4 + ring tip 16; index, middle and little fingers stay extended.
+        // Scroll DOWN: thumb tip 4 + little tip 20; index, middle and ring fingers stay extended.
+        float d416=(float)Math.hypot(hand.get(4).x()-hand.get(16).x(),hand.get(4).y()-hand.get(16).y());
+        float d420=(float)Math.hypot(hand.get(4).x()-hand.get(20).x(),hand.get(4).y()-hand.get(20).y());
         boolean indexUp=indexTip.y()<hand.get(6).y();
         boolean middleUp=middleTip.y()<hand.get(10).y();
         boolean ringUp=hand.get(16).y()<hand.get(14).y();
         boolean pinkyUp=hand.get(20).y()<hand.get(18).y();
+        boolean pointerPinch=d84<=0.055f;
+        boolean dragPinch=d124<=0.055f;
+        boolean scrollUp=d416<=0.050f && indexUp && middleUp && pinkyUp;
+        boolean scrollDown=d420<=0.050f && indexUp && middleUp && ringUp;
+        float palmX=(wrist.x()+indexMcp.x()+middleMcp.x()+ringMcp.x()+pinkyMcp.x())/5f;
+        float palmY=(wrist.y()+indexMcp.y()+middleMcp.y()+ringMcp.y()+pinkyMcp.y())/5f;
+        float pinchX=(indexTip.x()+thumbTip.x())*.5f;
+        float pinchY=(indexTip.y()+thumbTip.y())*.5f;
         String gesture=(indexUp&&middleUp&&ringUp&&pinkyUp)?"Open_Palm":"HAND";
         AetherAccessibilityService.updateFromGesture(pinchX,pinchY,gesture,pointerPinch,dragPinch,scrollUp,scrollDown,palmX,palmY);
     }
