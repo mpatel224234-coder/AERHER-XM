@@ -80,10 +80,10 @@ public class AetherAccessibilityService extends AccessibilityService {
     private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+0.5f);}
     private boolean pref(String key,boolean fallback){return getSharedPreferences("cursor_settings",MODE_PRIVATE).getBoolean(key,fallback);}
     private int sensitivity(){return getSharedPreferences("cursor_settings",MODE_PRIVATE).getInt("sensitivity",100);}
-    private boolean dragWasDown=false,dragGestureInFlight=false;
+    private boolean dragWasDown=false,dragGestureInFlight=false,dragStrokeOpen=false;
+    private GestureDescription.StrokeDescription dragStroke;
     private float dragLastX=Float.NaN,dragLastY=Float.NaN;
     private float dragScreenX,dragScreenY,dragPendingX,dragPendingY;
-    private int dragGeneration=0;
     private long scrollGestureStartedAt=0;
     private boolean scrollModeUp=false,scrollModeDown=false,scrollGestureActive=false;
     private void update(float nx,float ny,String gesture,boolean pointerPinch,boolean dragPinch,boolean scrollUp,boolean scrollDown,float palmX,float palmY,long now){
@@ -174,9 +174,10 @@ public class AetherAccessibilityService extends AccessibilityService {
 
     private void handleDrag(float nx,float ny){
         if(!dragWasDown){
-            dragWasDown=true;dragGeneration++;
+            // Wait for a previous drag stroke to finish releasing before starting another one.
+            if(dragStrokeOpen||dragGestureInFlight)return;
+            dragWasDown=true;
             dragLastX=nx;dragLastY=ny;
-            // The cursor overlay stays fixed; only the screen's drag contact moves.
             dragScreenX=cursorX;dragScreenY=cursorY;
             dragPendingX=dragScreenX;dragPendingY=dragScreenY;
             return;
@@ -195,28 +196,58 @@ public class AetherAccessibilityService extends AccessibilityService {
         if(!dragWasDown||dragGestureInFlight)return;
         final float targetX=dragPendingX,targetY=dragPendingY;
         if(Math.hypot(targetX-dragScreenX,targetY-dragScreenY)<dp(5))return;
-        final int generation=dragGeneration;
         Path p=new Path();p.moveTo(dragScreenX,dragScreenY);p.lineTo(targetX,targetY);
-        dragGestureInFlight=true;
-        boolean accepted=dispatchGesture(new GestureDescription.Builder()
-            .addStroke(new GestureDescription.StrokeDescription(p,0,95)).build(),
+        GestureDescription.StrokeDescription nextStroke;
+        try{
+            nextStroke=dragStrokeOpen
+                ?dragStroke.continueStroke(p,0,110,true)
+                :new GestureDescription.StrokeDescription(p,0,110,true);
+        }catch(IllegalStateException e){
+            dragStroke=null;dragStrokeOpen=false;return;
+        }
+        dragStroke=nextStroke;dragStrokeOpen=true;dragGestureInFlight=true;
+        boolean accepted=dispatchGesture(new GestureDescription.Builder().addStroke(nextStroke).build(),
             new GestureResultCallback(){
                 @Override public void onCompleted(GestureDescription gesture){
-                    if(generation==dragGeneration){dragScreenX=targetX;dragScreenY=targetY;}
+                    dragScreenX=targetX;dragScreenY=targetY;
                     dragGestureInFlight=false;
                     if(dragWasDown)dispatchDragSegment();
+                    else finishDragStroke();
                 }
                 @Override public void onCancelled(GestureDescription gesture){
-                    dragGestureInFlight=false;
-                    if(dragWasDown)dispatchDragSegment();
+                    dragGestureInFlight=false;dragStroke=null;dragStrokeOpen=false;
+                    if(dragWasDown){
+                        dragScreenX=cursorX;dragScreenY=cursorY;
+                        dragPendingX=dragScreenX;dragPendingY=dragScreenY;
+                    }
                 }
             },null);
-        if(!accepted)dragGestureInFlight=false;
+        if(!accepted){dragGestureInFlight=false;dragStroke=null;dragStrokeOpen=false;}
+    }
+
+    private void finishDragStroke(){
+        if(!dragStrokeOpen||dragGestureInFlight||dragStroke==null)return;
+        Path p=new Path();p.moveTo(dragScreenX,dragScreenY);p.lineTo(dragScreenX+0.1f,dragScreenY+0.1f);
+        GestureDescription.StrokeDescription ending;
+        try{ending=dragStroke.continueStroke(p,0,45,false);}
+        catch(IllegalStateException e){dragStroke=null;dragStrokeOpen=false;return;}
+        dragStroke=ending;dragGestureInFlight=true;
+        boolean accepted=dispatchGesture(new GestureDescription.Builder().addStroke(ending).build(),
+            new GestureResultCallback(){
+                @Override public void onCompleted(GestureDescription gesture){
+                    dragGestureInFlight=false;dragStroke=null;dragStrokeOpen=false;
+                }
+                @Override public void onCancelled(GestureDescription gesture){
+                    dragGestureInFlight=false;dragStroke=null;dragStrokeOpen=false;
+                }
+            },null);
+        if(!accepted){dragGestureInFlight=false;dragStroke=null;dragStrokeOpen=false;}
     }
 
     private void stopDrag(){
-        if(dragWasDown){dragWasDown=false;dragGeneration++;}
+        if(dragWasDown)dragWasDown=false;
         dragLastX=Float.NaN;dragLastY=Float.NaN;
+        if(dragStrokeOpen&&!dragGestureInFlight)finishDragStroke();
     }
 
     private void handleScroll(boolean up,boolean down,long now){
