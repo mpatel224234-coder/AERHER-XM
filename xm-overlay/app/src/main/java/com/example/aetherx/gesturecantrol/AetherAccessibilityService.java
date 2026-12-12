@@ -81,7 +81,7 @@ public class AetherAccessibilityService extends AccessibilityService {
     private int sensitivity(){return getSharedPreferences("cursor_settings",MODE_PRIVATE).getInt("sensitivity",100);}
     private boolean dragWasDown=false;
     private float dragLastX=Float.NaN,dragLastY=Float.NaN;
-    private long dragLastAt=0,scrollGestureStartedAt=0,lastScrollAt=0;
+    private long dragLastAt=0,scrollGestureStartedAt=0;
     private boolean scrollModeUp=false,scrollModeDown=false,scrollGestureActive=false;
     private int pinchReleaseCount=0;
     private long lastPinchReleaseAt=0;
