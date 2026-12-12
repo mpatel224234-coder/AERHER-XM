@@ -28,6 +28,7 @@ public class AetherAccessibilityService extends AccessibilityService {
     private long lastScrollAt=0,lastSwipeAt=0;
     private boolean pointerActive=false,pointerMoved=false;
     private float pointerStartX,pointerStartY,pointerCursorStartX,pointerCursorStartY;
+    private long pointerStartAt=0;
     private int pendingPinches=0;
     private long lastPinchAt=0;
 
@@ -130,20 +131,21 @@ public class AetherAccessibilityService extends AccessibilityService {
     private void handlePointer(float nx,float ny,long now){
         if(!pointerActive){
             pointerActive=true;pointerMoved=false;
-            pointerStartX=nx;pointerStartY=ny;
+            pointerStartX=nx;pointerStartY=ny;pointerStartAt=now;
             pointerCursorStartX=cursorX;pointerCursorStartY=cursorY;
         }
-        float travel=(float)Math.hypot((nx-pointerStartX)*width,(ny-pointerStartY)*height);
-        if(travel>dp(20))pointerMoved=true;
+        // A sustained 8+4 contact for 30 ms becomes cursor movement.
+        // Short contacts are reserved for click counting and never move the cursor.
+        if(!pointerMoved&&now-pointerStartAt>=30)pointerMoved=true;
         if(pointerMoved){
             float sens=sensitivity()/100f;
             float signX=pref("invert_x",true)?-1f:1f;
             float signY=pref("invert_y",false)?-1f:1f;
             float targetX=clamp(pointerCursorStartX+(nx-pointerStartX)*width*3.0f*sens*signX,dp(2),width-dp(3));
             float targetY=clamp(pointerCursorStartY+(ny-pointerStartY)*height*2.0f*sens*signY,dp(2),height-dp(3));
-            // Exponential smoothing avoids the old speed-cap lag while keeping motion stable.
-            cursorX+= (targetX-cursorX)*0.48f;
-            cursorY+= (targetY-cursorY)*0.42f;
+            // Exponential smoothing keeps movement stable. Releasing 8+4 locks the cursor.
+            cursorX+=(targetX-cursorX)*0.48f;
+            cursorY+=(targetY-cursorY)*0.42f;
             moveCursor();
         }
     }
@@ -151,27 +153,35 @@ public class AetherAccessibilityService extends AccessibilityService {
     private void finishPointer(long now){
         if(pointerActive){
             pointerActive=false;
-            if(pointerMoved){
-                // Moving the cursor and releasing 8+4 is never a click.
+            long contactDuration=now-pointerStartAt;
+            boolean movementMode=pointerMoved||contactDuration>=30;
+            if(movementMode){
+                // A 30 ms (or longer) contact is movement-only: release locks, never clicks.
                 pendingPinches=0;lastPinchAt=0;
             }else if(pref("pinch_click",true)){
-                if(now-lastPinchAt>520)pendingPinches=0;
+                // Brief 8+4 contacts (typically about 20 ms) accumulate as multi-clicks.
+                if(now-lastPinchAt>1000)pendingPinches=0;
                 pendingPinches++;
                 lastPinchAt=now;
             }
-            pointerMoved=false;
+            pointerMoved=false;pointerStartAt=0;
         }
-        if(pendingPinches>0&&now-lastPinchAt>520){
+        if(pendingPinches>0&&now-lastPinchAt>1000){
             if(pref("pinch_click",true)){
-                if(pendingPinches==1)tap(cursorX,cursorY);
-                else {tap(cursorX,cursorY);main.postDelayed(()->tap(cursorX,cursorY),115);}
+                int count=pendingPinches;
+                float x=cursorX,y=cursorY;
+                for(int i=0;i<count;i++){
+                    final long delay=i*115L;
+                    main.postDelayed(()->tap(x,y),delay);
+                }
             }
             pendingPinches=0;lastPinchAt=0;
         }
     }
 
     private void cancelPointer(){
-        pointerActive=false;pointerMoved=false;pendingPinches=0;lastPinchAt=0;
+        pointerActive=false;pointerMoved=false;pointerStartAt=0;
+        pendingPinches=0;lastPinchAt=0;
     }
 
     private void handleDrag(float nx,float ny){
