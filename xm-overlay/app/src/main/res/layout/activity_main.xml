@@ -161,7 +161,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="Pinch index + thumb to move. Raise index + middle fingers to scroll."
+                android:text="Both hands supported. Use landmarks 8 + 4 to move the cursor; double pinch = single click, triple pinch = double click."
                 android:textColor="#AFC4DA"
                 android:textSize="12sp"
                 android:lineSpacingExtra="2dp"/>
@@ -209,7 +209,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="5dp"
-                    android:text="Touch index + thumb, then move your hand."
+                    android:text="Landmarks 8 + 4: move the cursor in any direction. Double pinch = single click; triple pinch = double click."
                     android:textColor="#AFC1D6"
                     android:textSize="11sp"
                     android:lineSpacingExtra="2dp"/>
@@ -241,7 +241,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="5dp"
-                    android:text="Raise index + middle; fold ring + pinky."
+                    android:text="Landmark 8 + 3 = scroll UP; landmark 8 + 2 = scroll DOWN. Hold either for over 2 seconds for continuous scrolling."
                     android:textColor="#AFC1D6"
                     android:textSize="11sp"
                     android:lineSpacingExtra="2dp"/>
@@ -266,7 +266,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="Open palm  →  horizontal page swipe     •     Short stationary pinch  →  click"
+                android:text="Landmarks 12 + 4: touch and move to drag; release to stop. Open palm: horizontal page swipe."
                 android:textColor="#D6E4F4"
                 android:textSize="12sp"
                 android:lineSpacingExtra="3dp"/>
@@ -358,7 +358,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:minHeight="52dp"
-                android:text="Enable pinch-to-click"
+                android:text="Enable multi-pinch click"
                 android:textColor="#E1ECF8"
                 android:textSize="13sp"
                 android:thumbTint="#7DDBF2"
@@ -367,7 +367,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="A quick, steady pinch clicks. Hold and move to control the pointer."
+                android:text="Double pinch (8 + 4) = single click; triple pinch (8 + 4) = double click. Middle + thumb (12 + 4) = drag while held."
                 android:textColor="#8FA9C4"
                 android:textSize="11sp"
                 android:lineSpacingExtra="2dp"/>
