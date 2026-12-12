@@ -184,7 +184,7 @@ public class AetherAccessibilityService extends AccessibilityService {
         float dx=(nx-dragLastX)*width*4.0f;
         float dy=(ny-dragLastY)*height*1.85f;
         dragLastX=nx;dragLastY=ny;
-        if(Math.hypot(dx,dy)>=1.0f){
+        if(Math.hypot(dx,dy)>=dp(3)){
             dragPendingX=clamp(dragPendingX+dx,dp(2),width-dp(3));
             dragPendingY=clamp(dragPendingY+dy,dp(2),height-dp(3));
             dispatchDragSegment();
@@ -194,7 +194,7 @@ public class AetherAccessibilityService extends AccessibilityService {
     private void dispatchDragSegment(){
         if(!dragWasDown||dragGestureInFlight)return;
         final float targetX=dragPendingX,targetY=dragPendingY;
-        if(Math.hypot(targetX-dragScreenX,targetY-dragScreenY)<1.5f)return;
+        if(Math.hypot(targetX-dragScreenX,targetY-dragScreenY)<dp(5))return;
         final int generation=dragGeneration;
         Path p=new Path();p.moveTo(dragScreenX,dragScreenY);p.lineTo(targetX,targetY);
         dragGestureInFlight=true;
