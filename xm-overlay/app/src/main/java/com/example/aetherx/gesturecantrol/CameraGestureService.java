@@ -26,6 +26,8 @@ import com.google.mediapipe.tasks.core.BaseOptions;
 import com.google.mediapipe.tasks.vision.core.RunningMode;
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarker;
 import com.google.mediapipe.tasks.vision.handlandmarker.HandLandmarkerResult;
+import com.google.mediapipe.tasks.components.containers.NormalizedLandmark;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -36,7 +38,7 @@ public class CameraGestureService extends LifecycleService {
     private ExecutorService cameraExecutor;
     private HandLandmarker landmarker;
     private ProcessCameraProvider provider;
-    private boolean pinchActive=false;
+    private boolean pointerContact=false,dragContact=false,scrollUpContact=false,scrollDownContact=false;
     private long lastFrameTimestamp=0;
 
     @Override public void onCreate(){
@@ -101,38 +103,71 @@ public class CameraGestureService extends LifecycleService {
             }catch(Exception e){Log.e(TAG,"Camera binding failed",e);stopSelf();}
         },ContextCompat.getMainExecutor(this));
     }
+    private float distance(NormalizedLandmark a,NormalizedLandmark b){
+        return (float)Math.hypot(a.x()-b.x(),a.y()-b.y());
+    }
+    private boolean extended(List<NormalizedLandmark> hand,int tip,int pip){
+        NormalizedLandmark wrist=hand.get(0);
+        return distance(hand.get(tip),wrist)>distance(hand.get(pip),wrist)*1.10f;
+    }
+    private boolean contact(boolean wasActive,float d,float enter,float release){
+        return wasActive?d<release:d<enter;
+    }
+    private void resetContacts(){
+        pointerContact=false;dragContact=false;scrollUpContact=false;scrollDownContact=false;
+    }
     private void onResult(HandLandmarkerResult result,MPImage input){
         if(result==null||result.landmarks().isEmpty()){
-            AetherAccessibilityService.markHandLost();return;
+            resetContacts();AetherAccessibilityService.markHandLost();return;
         }
-        // Accept either left or right hand. Use the first confidently tracked hand;
-        // the gesture mapping is landmark-based and does not depend on handedness.
+        // Either left or right hand can control the app; all controls use the same landmark indices.
         var hand=result.landmarks().get(0);
-        if(hand.size()<21){AetherAccessibilityService.markHandLost();return;}
-        var indexTip=hand.get(8);var thumbTip=hand.get(4);var wrist=hand.get(0);
-        var indexMcp=hand.get(5);var middleMcp=hand.get(9);
-        var ringMcp=hand.get(13);var pinkyMcp=hand.get(17);
+        if(hand.size()<21){resetContacts();AetherAccessibilityService.markHandLost();return;}
+        var thumb=hand.get(4);
+        var indexTip=hand.get(8);
         var middleTip=hand.get(12);
-        float d84=(float)Math.hypot(indexTip.x()-thumbTip.x(),indexTip.y()-thumbTip.y());
-        float d124=(float)Math.hypot(middleTip.x()-thumbTip.x(),middleTip.y()-thumbTip.y());
-        // Scroll UP: thumb tip 4 + ring tip 16; index, middle and little fingers stay extended.
-        // Scroll DOWN: thumb tip 4 + little tip 20; index, middle and ring fingers stay extended.
-        float d416=(float)Math.hypot(hand.get(4).x()-hand.get(16).x(),hand.get(4).y()-hand.get(16).y());
-        float d420=(float)Math.hypot(hand.get(4).x()-hand.get(20).x(),hand.get(4).y()-hand.get(20).y());
-        boolean indexUp=indexTip.y()<hand.get(6).y();
-        boolean middleUp=middleTip.y()<hand.get(10).y();
-        boolean ringUp=hand.get(16).y()<hand.get(14).y();
-        boolean pinkyUp=hand.get(20).y()<hand.get(18).y();
-        boolean pointerPinch=d84<=0.055f;
-        boolean dragPinch=d124<=0.055f;
-        boolean scrollUp=d416<=0.050f && indexUp && middleUp && pinkyUp;
-        boolean scrollDown=d420<=0.050f && indexUp && middleUp && ringUp;
-        float palmX=(wrist.x()+indexMcp.x()+middleMcp.x()+ringMcp.x()+pinkyMcp.x())/5f;
-        float palmY=(wrist.y()+indexMcp.y()+middleMcp.y()+ringMcp.y()+pinkyMcp.y())/5f;
-        float pinchX=(indexTip.x()+thumbTip.x())*.5f;
-        float pinchY=(indexTip.y()+thumbTip.y())*.5f;
-        String gesture=(indexUp&&middleUp&&ringUp&&pinkyUp)?"Open_Palm":"HAND";
-        AetherAccessibilityService.updateFromGesture(pinchX,pinchY,gesture,pointerPinch,dragPinch,scrollUp,scrollDown,palmX,palmY);
+        var ringTip=hand.get(16);
+        var littleTip=hand.get(20);
+        var wrist=hand.get(0);
+        var indexMcp=hand.get(5);var middleMcp=hand.get(9);
+        var ringMcp=hand.get(13);var littleMcp=hand.get(17);
+
+        boolean indexUp=extended(hand,8,6);
+        boolean middleUp=extended(hand,12,10);
+        boolean ringUp=extended(hand,16,14);
+        boolean littleUp=extended(hand,20,18);
+
+        // Scale touch thresholds to the detected hand so distant and close hands behave consistently.
+        float palmWidth=distance(indexMcp,littleMcp);
+        float touchEnter=Math.max(0.018f,Math.min(0.050f,palmWidth*0.28f));
+        float touchRelease=touchEnter*1.40f;
+        float d84=distance(indexTip,thumb);
+        float d124=distance(middleTip,thumb);
+        float d416=distance(ringTip,thumb);
+        float d420=distance(littleTip,thumb);
+
+        // Every command requires its own pair AND the three unused fingers extended.
+        pointerContact=middleUp&&ringUp&&littleUp&&contact(pointerContact,d84,touchEnter,touchRelease);
+        dragContact=indexUp&&ringUp&&littleUp&&contact(dragContact,d124,touchEnter,touchRelease);
+        scrollUpContact=indexUp&&middleUp&&littleUp&&contact(scrollUpContact,d416,touchEnter,touchRelease);
+        scrollDownContact=indexUp&&middleUp&&ringUp&&contact(scrollDownContact,d420,touchEnter,touchRelease);
+
+        int candidates=(pointerContact?1:0)+(dragContact?1:0)+(scrollUpContact?1:0)+(scrollDownContact?1:0);
+        if(candidates!=1){
+            if(candidates>1)resetContacts();
+            pointerContact=false;dragContact=false;scrollUpContact=false;scrollDownContact=false;
+        }
+        boolean pointerPinch=pointerContact;
+        boolean dragPinch=dragContact;
+        boolean scrollUp=scrollUpContact;
+        boolean scrollDown=scrollDownContact;
+
+        float controlX=(dragPinch?(middleTip.x()+thumb.x())*.5f:(indexTip.x()+thumb.x())*.5f);
+        float controlY=(dragPinch?(middleTip.y()+thumb.y())*.5f:(indexTip.y()+thumb.y())*.5f);
+        float palmX=(wrist.x()+indexMcp.x()+middleMcp.x()+ringMcp.x()+littleMcp.x())/5f;
+        float palmY=(wrist.y()+indexMcp.y()+middleMcp.y()+ringMcp.y()+littleMcp.y())/5f;
+        String gesture=(indexUp&&middleUp&&ringUp&&littleUp)?"Open_Palm":"HAND";
+        AetherAccessibilityService.updateFromGesture(controlX,controlY,gesture,pointerPinch,dragPinch,scrollUp,scrollDown,palmX,palmY);
     }
     @Override public int onStartCommand(Intent intent,int flags,int startId){super.onStartCommand(intent,flags,startId);return START_STICKY;}
     @Override public void onDestroy(){
