@@ -141,7 +141,11 @@ public class AetherAccessibilityService extends AccessibilityService {
         // New isolated scroll: 4+16 UP, 4+20 DOWN.
         // Short touch = one scroll on release; hold >=2 seconds = repeated scrolling until release.
         boolean activeScroll=scrollUp||scrollDown;
-        if(activeScroll){
+        if(scrollUp&&scrollDown){
+            // Ambiguous frame: cancel rather than accidentally choosing UP or DOWN.
+            scrollGestureActive=false;scrollModeUp=false;scrollModeDown=false;
+            scrollGestureStartedAt=0;lastScrollAt=0;
+        }else if(activeScroll){
             boolean up=scrollUp;
             if(!scrollGestureActive || (up&&!scrollModeUp) || (!up&&!scrollModeDown)){
                 scrollGestureActive=true;scrollGestureStartedAt=now;
